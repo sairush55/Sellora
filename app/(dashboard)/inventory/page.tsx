@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useShop } from "@/hooks/useShop";
+import { useLanguage } from "@/hooks/useLanguage";
 import { productService } from "@/services/productService";
 import { categoryService } from "@/services/categoryService";
 import { supplierService } from "@/services/supplierService";
@@ -31,6 +32,7 @@ import Link from "next/link";
 
 export default function InventoryOverviewPage() {
   const { shop } = useShop();
+  const { t } = useLanguage();
   const shopId = shop.id;
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -122,10 +124,10 @@ export default function InventoryOverviewPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-zinc-200/80">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 tracking-tight">
-            Inventory
+            {t.inventory.title}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-            View and manage your current stock levels
+            {t.inventory.subtitle}
           </p>
         </div>
 
@@ -142,7 +144,7 @@ export default function InventoryOverviewPage() {
             className="text-xs font-semibold gap-1.5 shadow-sm justify-center h-9 sm:h-8"
           >
             <PackagePlus className="w-4 h-4" />
-            Add Incoming Stock
+            {t.inventory.addIncoming}
           </Button>
 
           {/* Secondary Actions */}
@@ -154,7 +156,7 @@ export default function InventoryOverviewPage() {
               className="text-xs gap-1.5 justify-center h-8"
             >
               <History className="w-3.5 h-3.5" />
-              History ({movements.length})
+              {t.inventory.history} ({movements.length})
             </Button>
 
             <Button
@@ -168,7 +170,7 @@ export default function InventoryOverviewPage() {
               className="text-xs gap-1.5 justify-center h-8"
             >
               <Sliders className="w-3.5 h-3.5 text-amber-600" />
-              Adjust Stock
+              {t.inventory.adjustStock}
             </Button>
           </div>
         </div>
@@ -208,50 +210,62 @@ export default function InventoryOverviewPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col gap-2.5 p-3 rounded-xl bg-white border border-zinc-200/90 shadow-2xs">
+      <div className="surface-card p-3.5 sm:p-4 space-y-3">
         <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+          <Search strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5F6368]" />
           <input
             type="text"
-            placeholder="Search product, SKU, or supplier..."
+            placeholder={t.inventory.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 rounded-lg border border-zinc-200 text-xs bg-zinc-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#ECECE6] text-sm text-[#1A1A1A] bg-[#FAFAF7] focus:bg-white focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-between">
-          <div className="grid grid-cols-2 gap-2 flex-1">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 justify-between">
+          {/* Quick Status Filter Pills: All / Low / Out */}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter stock by status">
+            {[
+              { id: "all", label: t.common.all },
+              { id: "low_stock", label: t.common.low },
+              { id: "out_of_stock", label: t.common.out },
+            ].map((pill) => {
+              const active = selectedStatus === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setSelectedStatus(pill.id)}
+                  className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#eab308] border-[#eab308] text-[#1A1A1A]"
+                      : "bg-[#FAFAF7] border-[#ECECE6] text-[#5F6368] hover:text-[#1A1A1A] hover:bg-white"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="h-9 px-2.5 rounded-lg border border-zinc-200 text-xs text-zinc-700 bg-zinc-50 focus:outline-none truncate"
+              aria-label="Filter by category"
+              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none truncate"
             >
-              <option value="all">All Categories</option>
+              <option value="all">{t.inventory.allCategories}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
             </select>
-
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="h-9 px-2.5 rounded-lg border border-zinc-200 text-xs text-zinc-700 bg-zinc-50 focus:outline-none truncate"
-            >
-              <option value="all">All Stock Status</option>
-              <option value="healthy">Healthy</option>
-              <option value="low_stock">Low Stock</option>
-              <option value="out_of_stock">Out of Stock</option>
-              <option value="overstocked">Overstocked</option>
-            </select>
           </div>
 
           <Link href="/inventory/products" className="w-full sm:w-auto">
-            <Button variant="outline" size="sm" className="text-xs whitespace-nowrap w-full sm:w-auto justify-center h-9">
-              Manage Catalog
-              <ArrowRight className="w-3.5 h-3.5 ml-1" />
+            <Button variant="outline" size="sm" className="w-full sm:w-auto justify-center">
+              {t.inventory.manageCatalog}
+              <ArrowRight strokeWidth={1.5} className="w-4 h-4" />
             </Button>
           </Link>
         </div>
@@ -319,10 +333,10 @@ export default function InventoryOverviewPage() {
 
                   {/* Status Badge */}
                   <div className="shrink-0">
-                    {p.status === "healthy" && <Badge variant="healthy" dot>Healthy</Badge>}
-                    {p.status === "low_stock" && <Badge variant="warning" dot>Low Stock</Badge>}
+                    {p.status === "healthy" && <Badge variant="healthy" dot>OK</Badge>}
+                    {p.status === "low_stock" && <Badge variant="warning" dot>Low</Badge>}
                     {p.status === "out_of_stock" && <Badge variant="critical" dot>Out</Badge>}
-                    {p.status === "overstocked" && <Badge variant="info" dot>Over</Badge>}
+                    {p.status === "overstocked" && <Badge variant="yellow" dot>Surplus</Badge>}
                   </div>
                 </div>
 
@@ -453,9 +467,9 @@ export default function InventoryOverviewPage() {
                       );
 
                       return (
-                        <tr key={p.id} className="hover:bg-zinc-50/70 transition-colors">
+                        <tr key={p.id} className="hover:bg-[#FAFAF7] transition-colors">
                           {/* 1. Product (Name, SKU, Category) */}
-                          <td className="py-3.5 px-4">
+                          <td className="py-4 px-4">
                             <div className="flex items-center gap-2.5">
                               {p.imageUrl ? (
                                 <img
@@ -520,22 +534,22 @@ export default function InventoryOverviewPage() {
                           <td className="py-3.5 px-3 text-center">
                             {p.status === "healthy" && (
                               <Badge variant="healthy" dot>
-                                Healthy
+                                OK
                               </Badge>
                             )}
                             {p.status === "low_stock" && (
                               <Badge variant="warning" dot>
-                                Low Stock
+                                Low
                               </Badge>
                             )}
                             {p.status === "out_of_stock" && (
                               <Badge variant="critical" dot>
-                                Out of Stock
+                                Out
                               </Badge>
                             )}
                             {p.status === "overstocked" && (
-                              <Badge variant="info" dot>
-                                Overstocked
+                              <Badge variant="yellow" dot>
+                                Surplus
                               </Badge>
                             )}
                           </td>

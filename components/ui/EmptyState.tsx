@@ -27,17 +27,20 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400">
+        <div
+          aria-hidden="true"
+          className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAFAF7] border border-[#ECECE6] text-[#5F6368]"
+        >
           {icon}
         </div>
       )}
-      <h3 className="text-sm font-semibold text-zinc-800">{title}</h3>
+      <h3 className="text-base font-semibold text-[#1A1A1A]">{title}</h3>
       {description && (
-        <p className="mt-1.5 max-w-xs text-xs text-zinc-500 leading-relaxed">
+        <p className="mt-2 max-w-sm text-sm text-[#5F6368] leading-relaxed">
           {description}
         </p>
       )}
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }

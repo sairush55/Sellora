@@ -4,11 +4,14 @@ import React, { useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../ui/Card";
 import { formatINR } from "@/lib/utils";
 import { useShop } from "@/hooks/useShop";
+import { useLanguage } from "@/hooks/useLanguage";
 import { analyticsService } from "@/services/analyticsService";
-import { Flame, TrendingUp } from "lucide-react";
+import { EmptyState } from "../ui/EmptyState";
+import { TrendingUp } from "lucide-react";
 
 export function TopProductsList() {
   const { shop } = useShop();
+  const { t } = useLanguage();
   const shopId = shop?.id || "shop-1";
 
   const last30Days = useMemo(() => analyticsService.resolveDateRange("last_30_days"), []);
@@ -21,52 +24,60 @@ export function TopProductsList() {
 
   return (
     <Card className="flex flex-col justify-between">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CardTitle>Top Velocity Products</CardTitle>
-          </div>
-          <span className="text-[10px] font-mono text-zinc-400">Past 30 Days</span>
+      <CardHeader className="pb-3 border-b border-[#ECECE6]">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle>{t.dashboard.fastMoving}</CardTitle>
+          <span className="text-xs font-medium text-[#5F6368] bg-[#FAFAF7] border border-[#ECECE6] px-2.5 py-0.5 rounded-full">
+            Last 30 days
+          </span>
         </div>
         <CardDescription>
-          Highest contributing SKUs by units dispensed and revenue
+          Products bringing in the most units sold and sales value
         </CardDescription>
       </CardHeader>
 
       <CardContent className="p-0">
-        <div className="divide-y divide-zinc-100">
-          {topList.map((p, idx) => (
-            <div
-              key={p.productId}
-              className="flex items-center justify-between p-3.5 hover:bg-zinc-50/70 transition-colors"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-xs font-bold text-zinc-400 w-4 text-center">
-                  #{idx + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-zinc-900 truncate max-w-[180px]">
-                    {p.productName}
-                  </p>
-                  <p className="text-[11px] text-zinc-400 truncate">
-                    {p.categoryName} • Margin: {p.marginPct}%
-                  </p>
+        {topList.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={<TrendingUp strokeWidth={1.5} className="w-6 h-6" />}
+              title="No sales data yet"
+              description="Complete bills in POS to see your top selling items here."
+            />
+          </div>
+        ) : (
+          <div className="divide-y divide-[#ECECE6]">
+            {topList.map((p, idx) => (
+              <div
+                key={p.productId}
+                className="flex items-center justify-between px-5 py-3.5 hover:bg-[#FAFAF7]/80 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-xs font-semibold text-[#5F6368] w-5 text-center tabular-nums">
+                    #{idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1A1A1A] truncate max-w-[190px]">
+                      {p.productName}
+                    </p>
+                    <p className="text-xs text-[#5F6368] truncate tabular-nums">
+                      {p.categoryName} • Margin {p.marginPct}%
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="text-right flex-shrink-0">
-                <p className="text-xs font-mono font-bold text-zinc-900">
-                  {formatINR(p.revenue)}
-                </p>
-                <div className="flex items-center justify-end gap-1 text-[11px] text-emerald-600 font-mono font-medium">
-                  <span>{p.unitsSold} units</span>
-                  <span className="text-zinc-300">•</span>
-                  <span>{p.velocityPerDay} / day</span>
+                <div className="text-right shrink-0 tabular-nums">
+                  <p className="text-sm font-semibold text-[#1A1A1A]">
+                    {formatINR(p.revenue)}
+                  </p>
+                  <p className="text-xs text-[#16A34A] font-medium">
+                    {p.unitsSold} sold • {p.velocityPerDay}/day
+                  </p>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

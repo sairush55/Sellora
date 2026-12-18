@@ -2,16 +2,16 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SELLORA — Retail Intelligence",
+    name: "SELLORA — Simple Billing & Stock App",
     short_name: "SELLORA",
     description:
-      "Turn every sale into a smarter stock decision. Modern POS and Retail Intelligence for Small Businesses.",
+      "Create customer bills fast, update stock automatically on every sale, and track items to reorder.",
     start_url: "/sales/pos",
     id: "/sellora-pos",
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    background_color: "#090d16",
+    background_color: "#FAFAF7",
     theme_color: "#eab308",
     icons: [
       {

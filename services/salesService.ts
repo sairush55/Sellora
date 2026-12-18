@@ -159,12 +159,12 @@ export const salesService = {
       taxType = input.taxType || "cgst_sgst";
       taxAmount =
         input.tax !== undefined
-          ? Math.max(0, Number(input.tax) || 0)
-          : Math.round(((subtotal - discount) * taxRate) / 100);
+          ? Math.max(0, Math.round((Number(input.tax) || 0) * 100) / 100)
+          : Math.round(((subtotal - discount) * (taxRate / 100)) * 100) / 100;
 
       if (taxType === "cgst_sgst") {
         cgst = Math.round((taxAmount / 2) * 100) / 100;
-        sgst = Math.round((taxAmount / 2) * 100) / 100;
+        sgst = Math.round((taxAmount - cgst) * 100) / 100;
       } else {
         igst = taxAmount;
       }

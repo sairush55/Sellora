@@ -1,204 +1,230 @@
+"use client";
+
 import React from "react";
+import { motion, MotionConfig } from "framer-motion";
+import { useLanguage } from "@/hooks/useLanguage";
 import {
   ReceiptText,
   Boxes,
-  Zap,
-  TrendingUp,
-  BrainCircuit,
-  Bot,
-  ArrowUpRight,
-  ShieldCheck,
-  CheckCircle2,
+  RotateCw,
+  CalendarCheck,
+  BarChart3,
+  FileText,
 } from "lucide-react";
 
 export function FeatureGrid() {
-  const stats = [
-    {
-      value: "100%",
-      label: "Real-Time Stock Sync",
-      detail: "Zero manual deductions or end-of-day spreadsheets",
-    },
-    {
-      value: "<2.4s",
-      label: "Counter Checkout Speed",
-      detail: "Barcode scanning & quick hotkeys for rush queues",
-    },
-    {
-      value: "1-Click",
-      label: "AI Purchase Orders",
-      detail: "Matched to historical velocity & supplier lead times",
-    },
-    {
-      value: "₹ Native",
-      label: "Full INR & GST Compliance",
-      detail: "Calibrated for Indian grocery, supermarket & FMCG",
-    },
-  ];
-
-  const features = [
-    {
-      title: "Smart Billing",
-      category: "Point of Sale",
-      description:
-        "Engineered for sub-second counter speed. Barcode scanning, instant search, and split tender modes across Cash, UPI, and Card.",
-      icon: ReceiptText,
-      badge: "Instant Ring-Up",
-      metric: "<2.4s per bill",
-    },
-    {
-      title: "Automatic Inventory",
-      category: "Reconciliation",
-      description:
-        "Every receipt line item immediately deducts from central shelf and backroom stock. Complete movement history recorded atomically.",
-      icon: Boxes,
-      badge: "Atomic Ledger",
-      metric: "100% live sync",
-    },
-    {
-      title: "Busy Merchant Mode",
-      category: "High Velocity",
-      description:
-        "Streamlined touch-and-hotkey layout for peak rush hours. Handles customer queues without lags or multi-click navigation hurdles.",
-      icon: Zap,
-      badge: "Peak Performance",
-      metric: "Single-key actions",
-    },
-    {
-      title: "Sales Analytics",
-      category: "Revenue & Margins",
-      description:
-        "Understand exactly what brings in gross revenue versus actual profit. Granular margin tracking, category breakdowns, and ticket sizes.",
-      icon: TrendingUp,
-      badge: "Real-time Metrics",
-      metric: "Gross vs Net profit",
-    },
-    {
-      title: "Stock Intelligence",
-      category: "Health & Risk",
-      description:
-        "Identifies deadstock tying up liquid capital, anticipates stockouts before products vanish, and calculates turnover speed per SKU.",
-      icon: BrainCircuit,
-      badge: "Health Radar",
-      metric: "Stockout forecasting",
-    },
-    {
-      title: "AI-Assisted Ordering",
-      category: "Procurement",
-      description:
-        "Generates reorder recommendations based on historical sales velocity and supplier lead times. Auto-formats purchase orders in one tap.",
-      icon: Bot,
-      badge: "Algorithmic Reorder",
-      metric: "PO in 1-click",
-    },
-  ];
-
+  const { t } = useLanguage();
   return (
-    <div className="w-full">
-      {/* 1. Inverted Contrast Stats Section (Minimalist Modern Inversion Technique) */}
-      <section className="relative w-full py-20 bg-charcoal-950 text-white overflow-hidden">
-        {/* Subtle dot pattern & ambient glow */}
-        <div className="absolute inset-0 bg-dot-pattern-dark pointer-events-none opacity-80" />
-        <div className="absolute top-0 right-0 w-96 h-96 glow-accent blur-[140px] opacity-40 pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 glow-accent blur-[120px] opacity-30 pointer-events-none" />
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-brand-400/25 bg-brand-500/10 mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />
-              <span className="font-mono text-xs uppercase tracking-[0.15em] text-brand-300 font-semibold">
-                By The Numbers
-              </span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl text-white font-normal tracking-tight">
-              Calibrated for the tempo of Indian retail.
+    <MotionConfig reducedMotion="user">
+      <section id="features" className="section-py bg-[#FAFAF7] border-t border-[#ECECE6]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-12">
+            <span className="text-xs font-semibold uppercase tracking-widest text-[#5F6368] block mb-2">
+              {t.landing.featuresEyebrow}
+            </span>
+            <h2 className="text-[32px] sm:text-[40px] font-bold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              {t.landing.featuresTitle}
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {stats.map((item, idx) => (
-              <div
-                key={item.label}
-                className="relative p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-brand-500/30 hover:bg-white/[0.06] transition-all group"
-              >
-                <div className="font-display text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 tracking-tight font-normal">
-                  {item.value}
+          {/* Bento Grid: 1 large (Billing), 2 medium (Stock, Reorder), 3 small */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            {/* Large Card: Counter Billing */}
+            <motion.article
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24 }}
+              className="surface-card surface-card-hover p-6 sm:p-8 md:col-span-2 lg:col-span-2 lg:row-span-2 flex flex-col justify-between gap-6"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-5">
+                  <div className="w-11 h-11 rounded-2xl bg-[#eab308] text-[#1A1A1A] flex items-center justify-center">
+                    <ReceiptText strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+                    {t.landing.featBillingTag}
+                  </span>
                 </div>
-                <div className="mt-3 font-mono text-sm font-semibold text-white tracking-wide">
-                  {item.label}
-                </div>
-                <p className="mt-1 text-xs text-zinc-400 leading-relaxed font-normal">
-                  {item.detail}
+
+                <h3 className="text-2xl font-bold text-[#1A1A1A] mb-2">
+                  {t.landing.featBillingTitle}
+                </h3>
+                <p className="text-base text-[#5F6368] leading-[1.6] max-w-md">
+                  {t.landing.featBillingDesc}
                 </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* 2. Core Capabilities Section */}
-      <section id="features" className="relative w-full py-20 sm:py-28 bg-[#FAFAFA] border-t border-zinc-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16">
-            <div>
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-brand-500/20 bg-brand-500/5 mb-3">
-                <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-                <span className="font-mono text-xs uppercase tracking-[0.15em] text-brand-800 font-semibold">
-                  Modular Architecture
-                </span>
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl text-charcoal-950 font-normal tracking-tight">
-                Engineered for small retail precision.
-              </h2>
-            </div>
-            <p className="mt-4 md:mt-0 text-sm text-zinc-600 max-w-md leading-relaxed">
-              Not a generic bloated ERP. Six tight systems calibrated for high-velocity store owners.
-            </p>
-          </div>
-
-          {/* Feature Grid with Gradient Icon Backgrounds and Hover Lift */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((f) => {
-              const Icon = f.icon;
-              return (
-                <div
-                  key={f.title}
-                  className="group relative flex flex-col justify-between p-7 rounded-2xl border border-zinc-200/90 bg-white hover:border-brand-300 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-5">
-                      {/* Gradient Icon Container */}
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-charcoal-950 shadow-accent group-hover:scale-105 transition-transform">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="font-mono text-[11px] text-zinc-400 font-medium bg-zinc-100/80 px-2.5 py-0.5 rounded-md">
-                        {f.category}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg font-bold text-charcoal-950 group-hover:text-brand-700 transition-colors">
-                      {f.title}
-                    </h3>
-
-                    <p className="mt-2.5 text-xs text-zinc-600 leading-relaxed font-normal">
-                      {f.description}
-                    </p>
+              {/* Clean Mini POS Visual */}
+              <div className="rounded-2xl border border-[#ECECE6] bg-[#FAFAF7] p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
+                  <span>Sample Bill Summary</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#FEF9C3] text-[#713F12] font-semibold">
+                    Optional GST
+                  </span>
+                </div>
+                <div className="space-y-1.5 text-sm text-[#1A1A1A] bg-white rounded-xl border border-[#ECECE6] p-3">
+                  <div className="flex justify-between">
+                    <span>Subtotal</span>
+                    <span className="font-semibold tabular-nums">₹1,500</span>
                   </div>
-
-                  <div className="mt-6 pt-4 border-t border-zinc-100 flex items-center justify-between text-xs">
-                    <span className="font-mono text-[11px] text-brand-700 font-semibold">
-                      {f.badge}
-                    </span>
-                    <span className="font-mono text-[11px] text-zinc-400">
-                      {f.metric}
-                    </span>
+                  <div className="flex justify-between text-[#5F6368]">
+                    <span>CGST 2.5% + SGST 2.5%</span>
+                    <span className="tabular-nums">+₹75</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-[#ECECE6] flex justify-between font-bold">
+                    <span>Grand Total</span>
+                    <span className="tabular-nums">₹1,575</span>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            </motion.article>
+
+            {/* Medium Card 1: Automatic Stock */}
+            <motion.article
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24, delay: 0.05 }}
+              className="surface-card surface-card-hover p-6 sm:p-7 md:col-span-1 lg:col-span-2 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center">
+                    <Boxes strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+                    {t.landing.featStockTag}
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-[#1A1A1A] mb-1.5">
+                  {t.landing.featStockTitle}
+                </h3>
+                <p className="text-base text-[#5F6368] leading-[1.6]">
+                  {t.landing.featStockDesc}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#15803D]">
+                  OK: 344 items
+                </span>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#FFEDD5] text-[#C2410C]">
+                  Low: 46
+                </span>
+                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#B91C1C]">
+                  Out: 17
+                </span>
+              </div>
+            </motion.article>
+
+            {/* Medium Card 2: Smart Reorder Suggestions */}
+            <motion.article
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24, delay: 0.1 }}
+              className="surface-card surface-card-hover p-6 sm:p-7 md:col-span-1 lg:col-span-2 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-[#FFEDD5] text-[#C2410C] flex items-center justify-center">
+                    <RotateCw strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+                    {t.landing.featReorderTag}
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-[#1A1A1A] mb-1.5">
+                  {t.landing.featReorderTitle}
+                </h3>
+                <p className="text-base text-[#5F6368] leading-[1.6]">
+                  {t.landing.featReorderDesc}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#ECECE6] bg-[#FAFAF7] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                <span className="font-medium text-[#1A1A1A]">Aashirvaad Atta 10kg (4 left)</span>
+                <span className="font-semibold text-[#C2410C] tabular-nums">Order +25</span>
+              </div>
+            </motion.article>
+
+            {/* Small Card 1: Busy Hour Entry */}
+            <motion.article
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24 }}
+              className="surface-card surface-card-hover p-6 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-[#FEF9C3] text-[#713F12] flex items-center justify-center mb-4">
+                  <CalendarCheck strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <h3 className="text-lg font-bold text-[#1A1A1A] mb-1.5">
+                  {t.landing.featDailyTitle}
+                </h3>
+                <p className="text-base text-[#5F6368] leading-[1.6]">
+                  {t.landing.featDailyDesc}
+                </p>
+              </div>
+              <span className="text-xs font-medium text-[#5F6368]">Day-end mode</span>
+            </motion.article>
+
+            {/* Small Card 2: Sales & Profit Reports */}
+            <motion.article
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24, delay: 0.05 }}
+              className="surface-card surface-card-hover p-6 lg:col-span-2 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-[#FAFAF7] border border-[#ECECE6] text-[#1A1A1A] flex items-center justify-center mb-4">
+                  <BarChart3 strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <h3 className="text-lg font-bold text-[#1A1A1A] mb-1.5">
+                  {t.landing.featReportsTitle}
+                </h3>
+                <p className="text-base text-[#5F6368] leading-[1.6]">
+                  {t.landing.featReportsDesc}
+                </p>
+              </div>
+              <div className="flex items-end gap-1.5 h-8" aria-hidden="true">
+                {[35, 55, 45, 70, 62, 85, 100].map((h, idx) => (
+                  <div
+                    key={idx}
+                    style={{ height: `${h}%` }}
+                    className={`flex-1 rounded-sm ${idx === 6 ? "bg-[#eab308]" : "bg-[#ECECE6]"}`}
+                  />
+                ))}
+              </div>
+            </motion.article>
+
+            {/* Small Card 3: Supplier PDF Import */}
+            <motion.article
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.24, delay: 0.1 }}
+              className="surface-card surface-card-hover p-6 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-[#FAFAF7] border border-[#ECECE6] text-[#1A1A1A] flex items-center justify-center mb-4">
+                  <FileText strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <h3 className="text-lg font-bold text-[#1A1A1A] mb-1.5">
+                  {t.landing.featPdfTitle}
+                </h3>
+                <p className="text-base text-[#5F6368] leading-[1.6]">
+                  {t.landing.featPdfDesc}
+                </p>
+              </div>
+              <span className="text-xs font-medium text-[#5F6368]">Digital PDF &amp; text</span>
+            </motion.article>
           </div>
         </div>
       </section>
-    </div>
+    </MotionConfig>
   );
 }

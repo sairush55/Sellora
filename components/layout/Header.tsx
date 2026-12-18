@@ -1,56 +1,40 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { useShop } from "@/hooks/useShop";
 import { useAuth } from "@/hooks/useAuth";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import { useLanguage } from "@/hooks/useLanguage";
 import { SelloraLogo } from "@/components/branding/SelloraLogo";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { stockIntelligenceService } from "@/services/stockIntelligenceService";
 import {
-  LayoutDashboard,
-  ReceiptText,
-  History,
-  Boxes,
-  PackageSearch,
-  AlertTriangle,
-  RotateCw,
-  CalendarCheck,
-  BarChart3,
-  Settings,
-  Plus,
   Search,
   Bell,
   ChevronDown,
   LogOut,
   Store,
   Menu,
-  User,
+  Plus,
   CheckCircle2,
+  RotateCw,
+  Smartphone,
 } from "lucide-react";
 
 interface HeaderProps {
   onMobileMenuToggle?: () => void;
+  onOpenSearch?: () => void;
 }
 
-interface TopNavItem {
-  label: string;
-  href: string;
-  icon: React.ElementType;
-  badge?: string;
-  matchPrefix?: boolean;
-}
-
-export function Header({ onMobileMenuToggle }: HeaderProps) {
-  const pathname = usePathname();
+export function Header({ onMobileMenuToggle, onOpenSearch }: HeaderProps) {
   const { shop } = useShop();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
@@ -64,17 +48,15 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const shopId = shop?.id || "shop-ravi-stores";
+  const shopId = shop?.id || "shop-1";
   const merchantName = shop?.ownerName || user?.name || "Merchant";
-  const merchantEmail = shop?.email || user?.email || "merchant@sellora.in";
+  const merchantEmail = shop?.email || user?.email || "";
 
-  // Notifications
   const notifications = useMemo(() => {
     const list: Array<{
       id: string;
       title: string;
       message: string;
-      time: string;
       type: "critical" | "warning" | "healthy";
     }> = [];
 
@@ -88,9 +70,8 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
       if (criticals.length > 0) {
         list.push({
           id: `notif-crit-${criticals[0].productId}`,
-          title: "Stock Alert: Critical Low",
-          message: `${criticals[0].productName} (${criticals[0].currentStock} ${criticals[0].unit} remaining)`,
-          time: "Live",
+          title: "Out or critical stock",
+          message: `${criticals[0].productName} (${criticals[0].currentStock} ${criticals[0].unit} left)`,
           type: "critical",
         });
       }
@@ -98,26 +79,25 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
       if (warnings.length > 0) {
         list.push({
           id: `notif-warn-${warnings[0].productId}`,
-          title: "Reorder Triggered",
-          message: `${warnings[0].productName} reached reorder trigger point (${warnings[0].reorderPoint} ${warnings[0].unit})`,
-          time: "Live",
+          title: "Reorder soon",
+          message: `${warnings[0].productName} is at or below reorder point (${warnings[0].reorderPoint})`,
           type: "warning",
         });
       }
 
-      list.push({
-        id: "notif-status-ok",
-        title: "Stock Intelligence Active",
-        message: `${recs.length} catalog items monitored across supplier lead times`,
-        time: "Active",
-        type: "healthy",
-      });
+      if (list.length === 0) {
+        list.push({
+          id: "notif-ok",
+          title: "All stocked items healthy",
+          message: "No immediate low-stock alerts in this shop.",
+          type: "healthy",
+        });
+      }
     } catch {
       list.push({
-        id: "notif-status-ok",
-        title: "Sellora Terminal Ready",
-        message: "Real-time retail intelligence is active",
-        time: "Active",
+        id: "notif-ok",
+        title: "Shop active",
+        message: "Stock checks ready.",
         type: "healthy",
       });
     }
@@ -125,302 +105,196 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
     return list;
   }, [shopId]);
 
-  // Top Navigation items
-  const navItems: TopNavItem[] = [
-    {
-      label: "Dashboard",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      label: "New Sale",
-      href: "/sales/pos",
-      icon: ReceiptText,
-      badge: "POS",
-    },
-    {
-      label: "Sales History",
-      href: "/sales/history",
-      icon: History,
-    },
-    {
-      label: "Inventory",
-      href: "/inventory",
-      icon: Boxes,
-    },
-    {
-      label: "Products",
-      href: "/inventory/products",
-      icon: PackageSearch,
-    },
-    {
-      label: "Stock Alerts",
-      href: "/inventory/stock-alerts",
-      icon: AlertTriangle,
-    },
-    {
-      label: "Reorder List",
-      href: "/inventory/reorders",
-      icon: RotateCw,
-    },
-    {
-      label: "Analytics",
-      href: "/analytics",
-      icon: BarChart3,
-    },
-    {
-      label: "Settings",
-      href: "/settings",
-      icon: Settings,
-    },
-  ];
+  const alertCount = notifications.filter((n) => n.type !== "healthy").length;
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-white border-b border-zinc-200 shadow-2xs">
-      {/* 1. Upper Bar: Brand Logo, Active Store, Quick Actions, User Profile */}
-      <div className="h-14 px-4 sm:px-6 lg:px-8 flex items-center justify-between border-b border-zinc-100">
-        {/* Left: Mobile hamburger & Logo & Store Badge */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <button
-            type="button"
-            onClick={onMobileMenuToggle}
-            className="p-1.5 text-zinc-600 hover:bg-zinc-100 rounded-lg md:hidden cursor-pointer"
-            aria-label="Toggle menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+    <header className="sticky top-0 z-30 h-16 border-b border-[#ECECE6] bg-[#FAFAF7]/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+      {/* Left: Mobile Menu Button + Mobile Brand / Desktop Quick Search */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={onMobileMenuToggle}
+          aria-label="Open menu"
+          className="md:hidden min-w-[44px] min-h-[44px] -ml-1 flex items-center justify-center rounded-xl text-[#1A1A1A] hover:bg-white border border-transparent hover:border-[#ECECE6] cursor-pointer shrink-0"
+        >
+          <Menu strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+        </button>
 
-          <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
-            <SelloraLogo size="sm" />
-          </Link>
+        <Link
+          href="/dashboard"
+          className="md:hidden inline-flex items-center min-h-[44px] shrink-0 overflow-hidden"
+          aria-label="SELLORA dashboard"
+        >
+          <SelloraLogo size="sm" showTagline={false} iconOnly className="sm:hidden" />
+          <SelloraLogo size="sm" showTagline={false} className="hidden sm:flex" />
+        </Link>
 
-          <div className="hidden sm:block h-5 w-[1px] bg-zinc-200" />
-
-          {/* Active Store Name Badge */}
-          <div className="hidden sm:flex items-center gap-2 min-w-0">
-            <span className="font-bold text-charcoal-950 text-xs sm:text-sm tracking-tight truncate max-w-[180px] lg:max-w-[260px]">
-              {shop?.name || "Ravi Stores"}
-            </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200/80 shrink-0 font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Online
-            </span>
-          </div>
-        </div>
-
-        {/* Right: Quick Action, Notifications, User Menu */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {/* Quick Install App Button (shown on tablet/desktop, mobile has floating banner & drawer) */}
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("sellora:trigger-install"));
-              }
-            }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100/80 border border-amber-200 transition-all cursor-pointer shadow-2xs"
-            title="Install Sellora as App"
-          >
-            <span className="text-xs">📲</span>
-            <span className="font-medium">Install App</span>
-          </button>
-
-          {/* Quick "+ New Sale" Button (shown on tablet/desktop, mobile has bottom nav POS Bill) */}
-          <Link href="/sales/pos" className="hidden sm:inline-flex">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-charcoal-950 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-105 shadow-2xs hover:shadow-accent active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Sale</span>
-            </button>
-          </Link>
-
-          {/* Notifications Dropdown */}
-          <div className="relative" ref={notifRef}>
-            <button
-              type="button"
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 rounded-xl transition-colors cursor-pointer"
-              aria-label="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
-            </button>
-
-            {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-zinc-200/90 bg-white shadow-dropdown z-50 animate-in fade-in slide-from-top-2 overflow-hidden">
-                <div className="flex items-center justify-between p-3.5 border-b border-zinc-100 bg-zinc-50/60">
-                  <span className="text-xs font-bold text-zinc-900 font-mono uppercase tracking-wider">
-                    Notifications
-                  </span>
-                  <span className="text-[11px] text-amber-700 font-semibold cursor-pointer hover:underline">
-                    Mark all read
-                  </span>
-                </div>
-                <div className="divide-y divide-zinc-100 max-h-80 overflow-y-auto">
-                  {notifications.map((n) => (
-                    <div key={n.id} className="p-3.5 hover:bg-zinc-50 transition-colors">
-                      <div className="flex items-start gap-2.5">
-                        {n.type === "critical" && (
-                          <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                        )}
-                        {n.type === "warning" && (
-                          <RotateCw className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                        )}
-                        {n.type === "healthy" && (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                        )}
-                        <div className="space-y-0.5 min-w-0 flex-1">
-                          <div className="flex items-center justify-between">
-                            <p className="text-xs font-semibold text-zinc-900 truncate">
-                              {n.title}
-                            </p>
-                            <span className="text-[10px] text-zinc-400 font-mono">{n.time}</span>
-                          </div>
-                          <p className="text-[11px] text-zinc-500 leading-snug">{n.message}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="p-2 border-t border-zinc-100 text-center bg-zinc-50/50">
-                  <Link
-                    href="/inventory/stock-alerts"
-                    className="text-xs text-amber-800 hover:text-amber-900 font-semibold inline-block py-1"
-                    onClick={() => setShowNotifications(false)}
-                  >
-                    View all stock alerts →
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* User / Merchant Menu Dropdown */}
-          <div className="relative" ref={userRef}>
-            <button
-              type="button"
-              onClick={() => setShowUserMenu(!showUserMenu)}
-              className="flex items-center gap-2 p-1.5 sm:px-2.5 rounded-xl hover:bg-zinc-100 transition-colors cursor-pointer border border-transparent hover:border-zinc-200"
-            >
-              <div className="w-7 h-7 rounded-lg bg-charcoal-900 text-white font-bold text-xs flex items-center justify-center font-mono">
-                {merchantName.charAt(0).toUpperCase()}
-              </div>
-              <div className="hidden md:block text-left">
-                <p className="text-xs font-bold text-zinc-900 leading-none truncate max-w-[100px]">
-                  {merchantName}
-                </p>
-                <p className="text-[10px] text-zinc-400 capitalize mt-0.5 leading-none">
-                  {shop?.businessType || "Retail"}
-                </p>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
-            </button>
-
-            {showUserMenu && (
-              <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-zinc-200 bg-white shadow-dropdown z-50 p-1.5 animate-in fade-in slide-from-top-2">
-                <div className="p-2.5 border-b border-zinc-100">
-                  <p className="text-xs font-bold text-zinc-900 truncate">{merchantName}</p>
-                  <p className="text-[10px] text-zinc-500 font-mono truncate">{merchantEmail}</p>
-                  <p className="text-[10px] text-amber-700 font-semibold mt-1 font-mono">
-                    {shop?.name || "Ravi Stores"}
-                  </p>
-                </div>
-
-                <div className="py-1 space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      if (typeof window !== "undefined") {
-                        window.dispatchEvent(new CustomEvent("sellora:trigger-install"));
-                      }
-                    }}
-                    className="flex items-center gap-2 w-full px-2.5 py-2 text-xs text-amber-900 hover:bg-amber-50 rounded-lg transition-colors font-semibold"
-                  >
-                    <span>📲</span>
-                    <span>Install as App</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      if (typeof window !== "undefined") {
-                        window.dispatchEvent(new CustomEvent("sellora:replay-splash"));
-                      }
-                    }}
-                    className="flex items-center gap-2 w-full px-2.5 py-2 text-xs text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 rounded-lg transition-colors"
-                  >
-                    <RotateCw className="w-3.5 h-3.5 text-zinc-400" />
-                    <span>Replay Brand Intro</span>
-                  </button>
-
-                  <Link
-                    href="/settings"
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2 px-2.5 py-2 text-xs text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 rounded-lg transition-colors"
-                  >
-                    <Settings className="w-3.5 h-3.5 text-zinc-400" />
-                    <span>Shop Settings</span>
-                  </Link>
-
-                  <div className="my-1 border-t border-zinc-100" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      logout();
-                    }}
-                    className="flex items-center gap-2 w-full px-2.5 py-2 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        {/* Command Search Trigger */}
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label="Quick search pages and products (Ctrl+K)"
+          className="hidden sm:flex min-w-0 flex-1 max-w-xs lg:max-w-sm items-center justify-between gap-2 h-11 px-3.5 rounded-xl bg-white border border-[#ECECE6] hover:border-zinc-300 text-sm text-[#5F6368] transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2 min-w-0 flex-1">
+            <Search strokeWidth={1.5} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t.common.searchPlaceholder}</span>
+          </span>
+          <kbd className="hidden lg:inline-block px-2 py-0.5 text-[11px] font-medium text-[#5F6368] bg-[#FAFAF7] border border-[#ECECE6] rounded-md shrink-0">
+            Ctrl K
+          </kbd>
+        </button>
       </div>
 
-      {/* Row 2: Secondary Navigation Bar (Fixed 44px, Desktop/Tablet Only) */}
-      <div className="hidden sm:flex items-center gap-1 px-4 lg:px-6 h-11 border-t border-zinc-100 overflow-x-auto no-scrollbar">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            item.href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname === item.href || (item.matchPrefix && pathname.startsWith(item.href));
+      {/* Right: Language Switcher, Search Icon, + New Bill, Bell, User Menu */}
+      <div className="flex items-center gap-2 shrink-0">
+        <LanguageSwitcher compact className="hidden sm:inline-flex" />
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all ${
-                isActive
-                  ? "bg-charcoal-950 text-white font-semibold shadow-2xs"
-                  : "text-zinc-600 hover:text-charcoal-950 hover:bg-zinc-100 font-medium"
-              }`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-amber-400" : "text-zinc-400"}`} />
-              <span>{item.label}</span>
-              {item.badge && (
-                <span
-                  className={`text-[9px] px-1.5 py-0.2 rounded font-mono font-bold ${
-                    isActive
-                      ? "bg-amber-400 text-charcoal-950"
-                      : "bg-zinc-100 text-zinc-600"
-                  }`}
-                >
-                  {item.badge}
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label="Search (Ctrl+K)"
+          className="sm:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white border border-[#ECECE6] text-[#1A1A1A] cursor-pointer"
+        >
+          <Search strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <Link
+          href="/sales/pos"
+          className="min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[#eab308] hover:bg-[#facc15] active:scale-[0.98] text-sm font-semibold text-[#1A1A1A] shadow-subtle inline-flex items-center gap-1.5 transition-all shrink-0"
+        >
+          <Plus strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+          <span className="hidden sm:inline">{t.common.newBill}</span>
+          <span className="sm:hidden">{t.common.billShort}</span>
+        </Link>
+
+        {/* Notifications */}
+        <div className="relative" ref={notifRef}>
+          <button
+            type="button"
+            onClick={() => setShowNotifications((prev) => !prev)}
+            aria-label="Stock alerts and notices"
+            aria-expanded={showNotifications}
+            className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white border border-[#ECECE6] hover:bg-zinc-50 text-[#1A1A1A] transition-colors cursor-pointer"
+          >
+            <Bell strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+            {alertCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#DC2626]"
+              />
+            )}
+          </button>
+
+          {showNotifications && (
+            <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-[#ECECE6] bg-white shadow-card-hover p-2 z-50">
+              <div className="px-3 py-2 border-b border-[#ECECE6] flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5F6368]">
+                  Alerts
                 </span>
-              )}
-            </Link>
-          );
-        })}
+                <Link
+                  href="/inventory/stock-alerts"
+                  onClick={() => setShowNotifications(false)}
+                  className="text-xs font-semibold text-[#1A1A1A] hover:underline"
+                >
+                  View all
+                </Link>
+              </div>
+              <div className="divide-y divide-[#ECECE6]/70 max-h-64 overflow-y-auto">
+                {notifications.map((n) => (
+                  <div key={n.id} className="p-3 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          n.type === "critical"
+                            ? "bg-[#DC2626]"
+                            : n.type === "warning"
+                            ? "bg-[#EA580C]"
+                            : "bg-[#16A34A]"
+                        }`}
+                      />
+                      <p className="text-xs font-semibold text-[#1A1A1A]">{n.title}</p>
+                    </div>
+                    <p className="text-xs text-[#5F6368] pl-4">{n.message}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* User Menu */}
+        <div className="relative" ref={userRef}>
+          <button
+            type="button"
+            onClick={() => setShowUserMenu((prev) => !prev)}
+            aria-label="Shop account menu"
+            aria-expanded={showUserMenu}
+            className="min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white border border-[#ECECE6] hover:bg-zinc-50 flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <div className="w-7 h-7 rounded-lg bg-[#1A1A1A] text-white text-xs font-bold flex items-center justify-center shrink-0">
+              {merchantName ? merchantName[0].toUpperCase() : "M"}
+            </div>
+            <span className="hidden lg:inline text-xs font-semibold text-[#1A1A1A] max-w-[110px] truncate">
+              {merchantName}
+            </span>
+            <ChevronDown strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
+          </button>
+
+          {showUserMenu && (
+            <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-[#ECECE6] bg-white shadow-card-hover p-2 z-50 space-y-1">
+              <div className="px-3 py-2 border-b border-[#ECECE6]">
+                <p className="text-sm font-bold text-[#1A1A1A] truncate">{shop?.name || "Your Shop"}</p>
+                <p className="text-xs text-[#5F6368] truncate">{merchantEmail || merchantName}</p>
+              </div>
+
+              <Link
+                href="/settings"
+                onClick={() => setShowUserMenu(false)}
+                className="min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-[#1A1A1A] hover:bg-[#FAFAF7]"
+              >
+                <Store strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
+                <span>{t.common.shopSettings}</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUserMenu(false);
+                  window.dispatchEvent(new CustomEvent("sellora:trigger-install"));
+                }}
+                className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-[#1A1A1A] hover:bg-[#FAFAF7] cursor-pointer"
+              >
+                <Smartphone strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
+                <span>{t.common.installApp}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUserMenu(false);
+                  window.dispatchEvent(new CustomEvent("sellora:replay-splash"));
+                }}
+                className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-[#1A1A1A] hover:bg-[#FAFAF7] cursor-pointer"
+              >
+                <RotateCw strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
+                <span>{t.common.replayIntro}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUserMenu(false);
+                  logout();
+                }}
+                className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]/60 cursor-pointer"
+              >
+                <LogOut strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                <span>{t.common.signOut}</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

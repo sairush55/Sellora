@@ -6,15 +6,22 @@ import { useRouter, usePathname } from "next/navigation";
 import { SelloraLogo } from "../branding/SelloraLogo";
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, loginDemo } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
+      const isDemoParam =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("demo") === "true";
+      if (isDemoParam) {
+        loginDemo("shop-ravi-stores", true);
+        return;
+      }
       router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
     }
-  }, [isAuthenticated, isLoading, router, pathname]);
+  }, [isAuthenticated, isLoading, router, pathname, loginDemo]);
 
   if (isLoading) {
     return (

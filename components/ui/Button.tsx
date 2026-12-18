@@ -8,24 +8,41 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", isLoading = false, children, disabled, ...props }, ref) => {
+  (
+    {
+      className,
+      variant = "primary",
+      size = "md",
+      isLoading = false,
+      children,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-all duration-150 rounded-lg select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]";
+      "inline-flex items-center justify-center font-medium transition-all duration-150 rounded-xl select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] cursor-pointer";
 
     const variantStyles = {
-      primary: "bg-charcoal-900 text-white hover:bg-charcoal-800 shadow-sm border border-charcoal-800",
-      secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200/80 border border-zinc-200/80",
-      outline: "border border-zinc-300/90 text-zinc-800 bg-white hover:bg-zinc-50 hover:border-zinc-400/80 shadow-xs",
-      ghost: "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80",
-      accent: "bg-brand-500 text-charcoal-950 font-bold hover:bg-brand-400 shadow-sm shadow-brand-500/25",
-      danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
+      primary:
+        "bg-[#1A1A1A] text-white hover:bg-neutral-800 shadow-subtle border border-[#1A1A1A]",
+      secondary:
+        "bg-[#FAFAF7] text-[#1A1A1A] hover:bg-[#ECECE6]/70 border border-[#ECECE6]",
+      outline:
+        "border border-[#ECECE6] text-[#1A1A1A] bg-white hover:bg-[#FAFAF7] hover:border-zinc-300 shadow-subtle",
+      ghost:
+        "text-[#5F6368] hover:text-[#1A1A1A] hover:bg-[#FAFAF7]",
+      accent:
+        "bg-[#eab308] text-[#1A1A1A] font-semibold hover:bg-[#facc15] shadow-accent border border-[#eab308]",
+      danger:
+        "bg-[#DC2626] text-white hover:bg-red-700 shadow-subtle border border-[#DC2626]",
     };
 
     const sizeStyles = {
-      sm: "text-xs px-3 py-1.5 gap-1.5 h-8",
-      md: "text-sm px-4 py-2 gap-2 h-9.5",
-      lg: "text-base px-5 py-2.5 gap-2.5 h-11",
-      icon: "h-9 w-9 p-0",
+      sm: "text-xs px-3 py-2 gap-1.5 min-h-[38px]",
+      md: "text-sm px-4 py-2.5 gap-2 min-h-[44px]",
+      lg: "text-base px-6 py-3 gap-2.5 min-h-[48px]",
+      icon: "h-11 w-11 p-0",
     };
 
     return (
@@ -36,8 +53,20 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading && (
-          <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-current" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <svg
+            aria-hidden="true"
+            className="animate-spin -ml-0.5 mr-1.5 h-4 w-4 text-current"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
             <path
               className="opacity-75"
               fill="currentColor"

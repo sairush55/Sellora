@@ -74,8 +74,8 @@ export function ReceiptModal({
       ...(sale.tax > 0
         ? sale.taxType === "cgst_sgst"
           ? [
-              `CGST @ ${((sale.taxRate || 5) / 2).toFixed(1)}%:                      +₹${(sale.tax / 2).toFixed(2)}`,
-              `SGST @ ${((sale.taxRate || 5) / 2).toFixed(1)}%:                      +₹${(sale.tax / 2).toFixed(2)}`,
+              `CGST @ ${((sale.taxRate || 5) / 2).toFixed(1)}%:                      +₹${(sale.cgst ?? sale.tax / 2).toFixed(2)}`,
+              `SGST @ ${((sale.taxRate || 5) / 2).toFixed(1)}%:                      +₹${(sale.sgst ?? sale.tax - (sale.cgst ?? sale.tax / 2)).toFixed(2)}`,
             ]
           : sale.taxType === "igst"
           ? [`IGST @ ${(sale.taxRate || 5).toFixed(1)}%:                      +₹${sale.tax.toFixed(2)}`]
@@ -216,11 +216,11 @@ export function ReceiptModal({
                   <>
                     <div className="flex justify-between text-zinc-500">
                       <span>CGST @ {((sale.taxRate || 5) / 2).toFixed(1)}%:</span>
-                      <span className="font-mono text-zinc-800">+{formatINR(sale.tax / 2)}</span>
+                      <span className="font-mono text-zinc-800">+{formatINR(sale.cgst ?? sale.tax / 2)}</span>
                     </div>
                     <div className="flex justify-between text-zinc-500">
                       <span>SGST @ {((sale.taxRate || 5) / 2).toFixed(1)}%:</span>
-                      <span className="font-mono text-zinc-800">+{formatINR(sale.tax / 2)}</span>
+                      <span className="font-mono text-zinc-800">+{formatINR(sale.sgst ?? sale.tax - (sale.cgst ?? sale.tax / 2))}</span>
                     </div>
                   </>
                 ) : sale.taxType === "igst" ? (

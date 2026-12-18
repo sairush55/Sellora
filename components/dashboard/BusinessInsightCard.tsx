@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useMemo } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../ui/Card";
+import { Badge } from "../ui/Badge";
+import { EmptyState } from "../ui/EmptyState";
 import { useShop } from "@/hooks/useShop";
+import { useLanguage } from "@/hooks/useLanguage";
 import { analyticsService } from "@/services/analyticsService";
 import { Lightbulb, AlertTriangle, ArrowUpRight, TrendingUp, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
 
 export function BusinessInsightCard() {
   const { shop } = useShop();
+  const { t } = useLanguage();
   const shopId = shop?.id || "shop-1";
 
   const range = useMemo(() => analyticsService.resolveDateRange("this_week"), []);
@@ -39,64 +43,72 @@ export function BusinessInsightCard() {
   );
 
   return (
-    <Card className="border-brand-200/80 bg-gradient-to-br from-white via-white to-brand-50/20">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-md bg-brand-100 flex items-center justify-center text-brand-700">
-              <Lightbulb className="w-3.5 h-3.5" />
+    <Card>
+      <CardHeader className="pb-3 border-b border-[#ECECE6]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-xl bg-[#FEF9C3] border border-[#FEF08A] flex items-center justify-center text-[#713F12]">
+              <Lightbulb strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
             </div>
-            <CardTitle>Business Insights</CardTitle>
+            <CardTitle>{t.dashboard.shopNotes}</CardTitle>
           </div>
-          <span className="text-[10px] font-mono text-brand-700 font-bold bg-brand-50 px-2 py-0.5 rounded border border-brand-200">
-            {insights.length} Active Signals
-          </span>
+          <Badge variant="yellow" className="tabular-nums">
+            {insights.length} {insights.length === 1 ? "note" : "notes"}
+          </Badge>
         </div>
         <CardDescription>
-          Algorithmic correlations linking billing receipts directly to stock decisions
+          Quick observations based on this week&apos;s billing and stock numbers
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-3">
-        {insights.slice(0, 3).map((insight) => (
-          <div
-            key={insight.id}
-            className="p-3.5 rounded-lg border border-zinc-200/80 bg-white shadow-2xs hover:border-zinc-300 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="mt-0.5">
-                {insight.severity === "warning" ? (
-                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
-                ) : insight.severity === "positive" ? (
-                  <TrendingUp className="w-4 h-4 text-emerald-500 shrink-0" />
-                ) : (
-                  <CheckCircle2 className="w-4 h-4 text-brand-500 shrink-0" />
-                )}
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-zinc-900">{insight.title}</h4>
-                  {insight.metric && (
-                    <span className="text-[10px] font-mono font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.2 rounded">
-                      {insight.metric}
-                    </span>
+      <CardContent className="space-y-3 pt-4">
+        {insights.length === 0 ? (
+          <EmptyState
+            icon={<Lightbulb strokeWidth={1.5} className="w-6 h-6" />}
+            title="No notes yet"
+            description="Weekly sales and stock notes appear here after a few bills are created."
+          />
+        ) : (
+          insights.slice(0, 3).map((insight) => (
+            <div
+              key={insight.id}
+              className="p-4 rounded-2xl border border-[#ECECE6] bg-[#FAFAF7]/50 hover:bg-white transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="mt-0.5">
+                  {insight.severity === "warning" ? (
+                    <AlertTriangle strokeWidth={1.5} className="w-4 h-4 text-[#EA580C] shrink-0" aria-hidden="true" />
+                  ) : insight.severity === "positive" ? (
+                    <TrendingUp strokeWidth={1.5} className="w-4 h-4 text-[#16A34A] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-[#1A1A1A] shrink-0" aria-hidden="true" />
                   )}
                 </div>
-                <p className="text-xs text-zinc-600 leading-snug">{insight.message}</p>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-semibold text-[#1A1A1A]">{insight.title}</h3>
+                    {insight.metric && (
+                      <span className="text-xs font-medium text-[#5F6368] bg-white border border-[#ECECE6] px-2 py-0.5 rounded-full tabular-nums">
+                        {insight.metric}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[#5F6368] leading-snug">{insight.message}</p>
+                </div>
+              </div>
+
+              <div className="shrink-0 sm:self-center">
+                <Link
+                  href="/analytics"
+                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#1A1A1A] hover:bg-[#FEF9C3] transition-colors"
+                >
+                  <span>View Analytics</span>
+                  <ArrowUpRight strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                </Link>
               </div>
             </div>
-
-            <div className="flex-shrink-0 sm:self-center">
-              <Link
-                href="/analytics"
-                className="inline-flex items-center text-xs font-semibold text-charcoal-900 hover:text-brand-600 transition-colors"
-              >
-                View Analytics
-                <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
-          </div>
-        ))}
+          ))
+        )}
       </CardContent>
     </Card>
   );

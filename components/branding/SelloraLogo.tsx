@@ -45,6 +45,9 @@ export function SelloraLogo({
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="w-full h-full drop-shadow-sm"
+          role={iconOnly ? "img" : undefined}
+          aria-label={iconOnly ? "SELLORA logo" : undefined}
+          aria-hidden={iconOnly ? undefined : true}
         >
           {/* Base: Inventory foundation blocks */}
           <rect
@@ -103,7 +106,7 @@ export function SelloraLogo({
           </div>
           {showTagline && (
             <span
-              className={`uppercase tracking-[0.16em] font-semibold text-charcoal-500 dark:text-zinc-400 ${taglineSizeMap[size]} -mt-1`}
+              className={`uppercase tracking-[0.16em] font-semibold text-zinc-600 dark:text-zinc-300 ${taglineSizeMap[size]} -mt-1`}
             >
               Retail Intelligence
             </span>

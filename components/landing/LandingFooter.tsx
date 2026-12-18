@@ -1,99 +1,93 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { SelloraLogo } from "../branding/SelloraLogo";
+import { useLanguage } from "@/hooks/useLanguage";
 
 export function LandingFooter() {
+  const { t } = useLanguage();
+
   return (
-    <footer className="border-t border-zinc-200/80 bg-white py-16">
+    <footer className="border-t border-[#ECECE6] bg-[#FAFAF7] pt-14 pb-24 sm:pb-14">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row items-start justify-between gap-10">
-          {/* Logo & Manifesto */}
-          <div className="max-w-sm space-y-3">
+        <div className="flex flex-col md:flex-row justify-between gap-10 pb-10 border-b border-[#ECECE6]">
+          <div className="max-w-sm">
             <SelloraLogo size="sm" />
-            <p className="text-xs text-zinc-500 leading-relaxed font-normal">
-              Autonomous retail intelligence designed for independent Indian retailers.
-              Turn every sale into an automated stock reconciliation and replenishment decision.
+            <p className="mt-4 text-sm text-[#5F6368] leading-[1.6]">
+              {t.landing.footerDesc}
             </p>
-            <div className="flex items-center gap-2 pt-1">
-              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-              <span className="font-mono text-[11px] text-zinc-500 font-semibold uppercase tracking-wider">
-                Continuous Sync Engine Active
-              </span>
-            </div>
           </div>
 
-          {/* Nav Links Column Group */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs font-mono">
-            {/* Column 1: System */}
-            <div className="space-y-3">
-              <span className="text-zinc-400 font-bold uppercase tracking-wider text-[11px]">
-                System
-              </span>
-              <ul className="space-y-2 text-zinc-600">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12 text-sm">
+            <div>
+              <h2 className="text-sm font-semibold text-[#1A1A1A] mb-3">Product</h2>
+              <ul className="space-y-2.5 text-[#5F6368]">
                 <li>
-                  <a href="#workflow" className="hover:text-charcoal-950 transition-colors">
-                    Workflow Loop
-                  </a>
-                </li>
-                <li>
-                  <a href="#features" className="hover:text-charcoal-950 transition-colors">
-                    Capabilities
-                  </a>
-                </li>
-                <li>
-                  <a href="#intelligence" className="hover:text-charcoal-950 transition-colors">
-                    Intelligence Radar
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 2: Terminal */}
-            <div className="space-y-3">
-              <span className="text-zinc-400 font-bold uppercase tracking-wider text-[11px]">
-                Terminal
-              </span>
-              <ul className="space-y-2 text-zinc-600">
-                <li>
-                  <Link href="/login" className="hover:text-charcoal-950 transition-colors">
-                    Merchant Login
+                  <Link href="/#how-it-works" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    {t.landing.navHowItWorks}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup" className="hover:text-charcoal-950 transition-colors">
-                    Register Shop
+                  <Link href="/#features" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    {t.landing.navFeatures}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="hover:text-charcoal-950 transition-colors">
-                    Demo Terminal
+                  <Link href="/#faq" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    {t.landing.navFaq}
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 3: Stack */}
-            <div className="space-y-3">
-              <span className="text-zinc-400 font-bold uppercase tracking-wider text-[11px]">
-                Platform
-              </span>
-              <ul className="space-y-2 text-zinc-500">
-                <li>Next.js 15</li>
-                <li>TypeScript</li>
-                <li>Tailwind CSS</li>
-                <li>Multi-Tenant RLS</li>
+            <div>
+              <h2 className="text-sm font-semibold text-[#1A1A1A] mb-3">Shop Access</h2>
+              <ul className="space-y-2.5 text-[#5F6368]">
+                <li>
+                  <Link href="/demo" className="py-1 inline-block font-semibold text-[#1A1A1A] hover:underline">
+                    {t.common.tryDemoStore}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    Shop Login
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/signup" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    {t.common.registerShop}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-semibold text-[#1A1A1A] mb-3">Trust &amp; Info</h2>
+              <ul className="space-y-2.5 text-[#5F6368]">
+                <li>
+                  <Link href="/privacy" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    Privacy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    Terms
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="py-1 inline-block hover:text-[#1A1A1A] transition-colors">
+                    Contact
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 pt-8 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-zinc-400">
-          <p>© {new Date().getFullYear()} SELLORA Technologies. Built for retail excellence.</p>
-          <p className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
-            Designed with Minimalist Modern Precision
-          </p>
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5F6368]">
+          <p>{t.landing.footerBuilt}</p>
+          <p>{t.landing.footerTag}</p>
         </div>
       </div>
     </footer>

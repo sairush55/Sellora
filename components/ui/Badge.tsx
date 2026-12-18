@@ -1,8 +1,8 @@
 import React, { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-export interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: "healthy" | "warning" | "critical" | "info" | "neutral" | "outline";
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  variant?: "healthy" | "warning" | "critical" | "yellow" | "info" | "neutral" | "outline";
   dot?: boolean;
 }
 
@@ -14,33 +14,40 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    healthy: "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300",
-    warning: "bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300",
-    critical: "bg-red-50 text-red-700 border-red-200/80 dark:bg-red-950/40 dark:text-red-300",
-    info: "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300",
-    neutral: "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300",
-    outline: "border-zinc-300 text-zinc-700 bg-transparent dark:border-zinc-700 dark:text-zinc-300",
+    healthy: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
+    warning: "bg-[#FFEDD5] text-[#C2410C] border-[#FED7AA]",
+    critical: "bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]",
+    yellow: "bg-[#FEF9C3] text-[#713F12] border-[#FEF08A]",
+    info: "bg-blue-50 text-blue-800 border-blue-200",
+    neutral: "bg-[#FAFAF7] text-[#5F6368] border-[#ECECE6]",
+    outline: "border-[#ECECE6] text-[#1A1A1A] bg-white",
   };
 
   const dotColors = {
-    healthy: "bg-emerald-500",
-    warning: "bg-amber-500",
-    critical: "bg-red-500",
-    info: "bg-blue-500",
-    neutral: "bg-zinc-400",
-    outline: "bg-zinc-400",
+    healthy: "bg-[#16A34A]",
+    warning: "bg-[#EA580C]",
+    critical: "bg-[#DC2626]",
+    yellow: "bg-[#eab308]",
+    info: "bg-blue-600",
+    neutral: "bg-[#5F6368]",
+    outline: "bg-[#5F6368]",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border select-none transition-colors",
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border select-none transition-colors",
         variantStyles[variant],
         className
       )}
       {...props}
     >
-      {dot && <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", dotColors[variant])} />}
+      {dot && (
+        <span
+          aria-hidden="true"
+          className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", dotColors[variant])}
+        />
+      )}
       {children}
     </span>
   );

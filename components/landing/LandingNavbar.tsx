@@ -3,67 +3,55 @@
 import React from "react";
 import Link from "next/link";
 import { SelloraLogo } from "../branding/SelloraLogo";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowRight, Terminal } from "lucide-react";
+import { useLanguage } from "@/hooks/useLanguage";
 
 export function LandingNavbar() {
   const { loginDemo } = useAuth();
+  const { t } = useLanguage();
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Brand Logo & Tagline */}
-        <div className="flex items-center gap-8">
-          <Link href="/" className="group flex items-center gap-2">
-            <SelloraLogo size="sm" />
-          </Link>
+    <header className="sticky top-0 left-0 right-0 z-50 border-b border-[#ECECE6] bg-[#FAFAF7]/85 backdrop-blur-md">
+      <nav
+        aria-label="Primary navigation"
+        className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4"
+      >
+        <Link
+          href="/"
+          aria-label="SELLORA home"
+          className="inline-flex items-center min-h-[44px] rounded-lg shrink-0"
+        >
+          <SelloraLogo size="sm" showTagline={false} iconOnly className="min-[390px]:hidden" />
+          <SelloraLogo size="sm" showTagline={false} className="hidden min-[390px]:flex" />
+        </Link>
 
-          {/* Nav Items */}
-          <div className="hidden md:flex items-center gap-6 font-mono text-xs uppercase tracking-wider text-zinc-500 font-medium">
-            <a href="#workflow" className="hover:text-charcoal-950 transition-colors">
-              Workflow Loop
-            </a>
-            <a href="#features" className="hover:text-charcoal-950 transition-colors">
-              Capabilities
-            </a>
-            <a href="#intelligence" className="hover:text-charcoal-950 transition-colors">
-              Intelligence Radar
-            </a>
-          </div>
+        {/* 3 Clean Links */}
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[#5F6368]">
+          <a href="#how-it-works" className="py-2 hover:text-[#1A1A1A] transition-colors">
+            {t.landing.navHowItWorks}
+          </a>
+          <a href="#features" className="py-2 hover:text-[#1A1A1A] transition-colors">
+            {t.landing.navFeatures}
+          </a>
+          <a href="#faq" className="py-2 hover:text-[#1A1A1A] transition-colors">
+            {t.landing.navFaq}
+          </a>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Instant Demo Pill */}
+        {/* Language Picker + Yellow Try Demo Button */}
+        <div className="flex items-center gap-2 shrink-0">
+          <LanguageSwitcher compact />
           <button
             type="button"
             onClick={() => loginDemo()}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-zinc-200/90 bg-zinc-50/80 hover:bg-brand-50/60 hover:border-brand-300 text-xs font-mono text-zinc-700 hover:text-brand-800 transition-all cursor-pointer"
+            aria-label="Try Demo Store without login"
+            className="min-h-[44px] px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#1A1A1A] bg-[#eab308] hover:bg-[#facc15] active:scale-[0.98] shadow-subtle transition-all duration-150 cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-            <span className="font-semibold">Instant Demo</span>
+            {t.common.tryDemo}
           </button>
-
-          {/* Sign In */}
-          <Link
-            href="/login"
-            className="text-xs font-semibold text-zinc-700 hover:text-charcoal-950 px-3 py-2 rounded-lg hover:bg-zinc-100 transition-colors hidden xs:inline-block"
-          >
-            Sign In
-          </Link>
-
-          {/* Primary CTA */}
-          <Link href="/signup">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-charcoal-950 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-105 shadow-accent hover:shadow-accent-lg active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </Link>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

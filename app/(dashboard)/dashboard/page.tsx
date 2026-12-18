@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useShop } from "@/hooks/useShop";
 import { useDataRefresh } from "@/hooks/useDataRefresh";
+import { useLanguage } from "@/hooks/useLanguage";
 import { KpiGrid } from "@/components/dashboard/KpiGrid";
 import { SalesTrendChart } from "@/components/dashboard/SalesTrendChart";
 import { StockHealthCard } from "@/components/dashboard/StockHealthCard";
@@ -11,6 +12,7 @@ import { RecommendedOrdersTable } from "@/components/dashboard/RecommendedOrders
 import { TopProductsList } from "@/components/dashboard/TopProductsList";
 import { SlowMovingList } from "@/components/dashboard/SlowMovingList";
 import { BusinessInsightCard } from "@/components/dashboard/BusinessInsightCard";
+import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { analyticsService } from "@/services/analyticsService";
 import { productService } from "@/services/productService";
@@ -19,51 +21,58 @@ import {
   RotateCw,
   Calendar,
   ArrowRight,
-  PackagePlus,
-  ShoppingBag,
-  BarChart3,
-  CheckCircle2,
+  Store,
 } from "lucide-react";
 
 export default function DashboardPage() {
   const { shop } = useShop();
   const { refreshTick } = useDataRefresh();
+  const { t, lang } = useLanguage();
   const shopId = shop?.id || "shop-1";
+  const [mounted, setMounted] = useState(false);
 
-  const formattedDate = new Intl.DateTimeFormat("en-IN", {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const localeMap = { en: "en-IN", hi: "hi-IN", te: "te-IN" } as const;
+  const formattedDate = new Intl.DateTimeFormat(localeMap[lang], {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   }).format(new Date());
 
-  // Detect if this is a brand-new empty merchant
   const todayRange = useMemo(() => analyticsService.resolveDateRange("today"), []);
   const kpis = useMemo(
-    () => analyticsService.calculateSalesKPIs(shopId, todayRange.startTime, todayRange.endTime),
-    [shopId, todayRange]
+    () => (mounted ? analyticsService.calculateSalesKPIs(shopId, todayRange.startTime, todayRange.endTime) : null),
+    [shopId, todayRange, mounted]
   );
-  const products = useMemo(() => productService.getProducts(shopId), [shopId]);
-  const isNewMerchant = products.length === 0 && kpis.totalRevenue === 0;
+  const products = useMemo(
+    () => (mounted ? productService.getProducts(shopId) : []),
+    [shopId, mounted]
+  );
+  const isNewMerchant = mounted && products.length === 0 && (kpis?.totalRevenue ?? 0) === 0;
 
   return (
-    <div key={refreshTick} className="space-y-6">
+    <div key={refreshTick} className="space-y-6 sm:space-y-8">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-zinc-200/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#ECECE6]">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 tracking-tight">
-            {shop?.name ? `${shop.name}` : "Your Store"}
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1A1A1A] tracking-[-0.02em]">
+            {shop?.name ? shop.name : t.dashboard.yourShop}
           </h1>
-          <div className="flex flex-wrap items-center gap-2 mt-1 text-sm text-zinc-500">
-            <span className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+          <div className="flex flex-wrap items-center gap-2 mt-1 text-sm text-[#5F6368]">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
               {formattedDate}
             </span>
             {shop?.ownerName && (
               <>
-                <span className="text-zinc-300">•</span>
+                <span aria-hidden="true" className="text-[#ECECE6]">•</span>
                 <span>
-                  Hi, <strong className="font-semibold text-zinc-800">{shop.ownerName}</strong>!
+                  {t.dashboard.welcomePrefix}{" "}
+                  <strong className="font-semibold text-[#1A1A1A]">{shop.ownerName}</strong>
                 </span>
               </>
             )}
@@ -71,122 +80,137 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Action Buttons */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link href="/sales/pos">
-            <Button variant="primary" size="sm" className="font-semibold shadow-xs">
-              <ReceiptText className="w-4 h-4 mr-1.5" />
-              New Sale
+            <Button variant="primary" size="md">
+              <ReceiptText strokeWidth={1.5} className="w-4 h-4" />
+              <span>{t.common.newBill}</span>
             </Button>
           </Link>
-          <Link href="/inventory/reorders">
-            <Button variant="outline" size="sm" className="font-medium text-xs">
-              <RotateCw className="w-3.5 h-3.5 mr-1" />
-              Reorder List
+          <Link href="/inventory">
+            <Button variant="outline" size="md">
+              <RotateCw strokeWidth={1.5} className="w-4 h-4" />
+              <span>{t.dashboard.stockListBtn}</span>
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* ── Welcome Banner (only shown to new merchants with no data) ── */}
-      {isNewMerchant && (
-        <div className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="flex-1">
-              <h2 className="text-base font-bold text-zinc-900">
-                👋 Welcome to SELLORA!
-              </h2>
-              <p className="mt-1 text-sm text-zinc-600">
-                Your store is set up and ready. Follow these 3 steps to get started:
-              </p>
+      {!mounted ? (
+        <DashboardSkeleton />
+      ) : (
+        <>
+          {/* New Merchant Empty Onboarding Checklist */}
+          {isNewMerchant && (
+            <div className="surface-card p-6 sm:p-7 bg-gradient-to-br from-[#FEF9C3]/40 via-white to-white">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#eab308] text-[#1A1A1A] flex items-center justify-center shrink-0">
+                  <Store strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[#1A1A1A]">
+                    {t.dashboard.newShopTitle}
+                  </h2>
+                  <p className="mt-1 text-sm text-[#5F6368]">
+                    {t.dashboard.newShopDesc}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Link
+                  href="/inventory/products"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#ECECE6] bg-white p-4 hover:border-[#eab308] hover:-translate-y-0.5 transition-all"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF9C3] text-[#713F12] font-bold text-sm tabular-nums">
+                    1
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                      {t.dashboard.step1Title}
+                    </p>
+                    <p className="text-xs text-[#5F6368] mt-0.5 leading-relaxed">
+                      {t.dashboard.step1Desc}
+                    </p>
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1A1A1A]">
+                      {t.dashboard.step1Link} <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/sales/pos"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#ECECE6] bg-white p-4 hover:border-[#eab308] hover:-translate-y-0.5 transition-all"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#15803D] font-bold text-sm tabular-nums">
+                    2
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                      {t.dashboard.step2Title}
+                    </p>
+                    <p className="text-xs text-[#5F6368] mt-0.5 leading-relaxed">
+                      {t.dashboard.step2Desc}
+                    </p>
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1A1A1A]">
+                      {t.dashboard.step2Link} <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/analytics"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#ECECE6] bg-white p-4 hover:border-[#eab308] hover:-translate-y-0.5 transition-all"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAFAF7] border border-[#ECECE6] text-[#1A1A1A] font-bold text-sm tabular-nums">
+                    3
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                      {t.dashboard.step3Title}
+                    </p>
+                    <p className="text-xs text-[#5F6368] mt-0.5 leading-relaxed">
+                      {t.dashboard.step3Desc}
+                    </p>
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1A1A1A]">
+                      {t.dashboard.step3Link} <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* 4 KPI Cards */}
+          <KpiGrid />
+
+          {/* Main Focus: Needs Attention */}
+          <div className="w-full">
+            <RecommendedOrdersTable />
+          </div>
+
+          {/* 7-Day Sales Chart & Stock Health */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2">
+              <SalesTrendChart />
+            </div>
+            <div className="lg:col-span-1">
+              <StockHealthCard />
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Step 1 */}
-            <Link href="/inventory/products" className="group flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 hover:border-brand-400 hover:shadow-sm transition-all">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-700 font-bold text-sm">
-                1
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-zinc-900 group-hover:text-brand-700 transition-colors">
-                  Add Products
-                </p>
-                <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
-                  Add the items you sell to build your catalog.
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
-                  Go to Products <ArrowRight className="w-3 h-3" />
-                </span>
-              </div>
-            </Link>
-
-            {/* Step 2 */}
-            <Link href="/sales/pos" className="group flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 hover:border-brand-400 hover:shadow-sm transition-all">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm">
-                2
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-zinc-900 group-hover:text-emerald-700 transition-colors">
-                  Make Your First Sale
-                </p>
-                <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
-                  Use the Billing Counter to record a customer purchase.
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
-                  Open Billing <ArrowRight className="w-3 h-3" />
-                </span>
-              </div>
-            </Link>
-
-            {/* Step 3 */}
-            <Link href="/analytics" className="group flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 hover:border-brand-400 hover:shadow-sm transition-all">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-100 text-purple-700 font-bold text-sm">
-                3
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-zinc-900 group-hover:text-purple-700 transition-colors">
-                  Track Your Business
-                </p>
-                <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
-                  View sales trends, stock health, and growth insights.
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-purple-600">
-                  View Analytics <ArrowRight className="w-3 h-3" />
-                </span>
-              </div>
-            </Link>
+          {/* Secondary Details: Fast Moving vs Slow Moving */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <TopProductsList />
+            <SlowMovingList />
           </div>
-        </div>
+
+          {/* Weekly Shop Notes */}
+          <div className="w-full">
+            <BusinessInsightCard />
+          </div>
+        </>
       )}
-
-      {/* KPI Stat Cards */}
-      <KpiGrid />
-
-      {/* Sales Trend & Stock Health */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2">
-          <SalesTrendChart />
-        </div>
-        <div className="lg:col-span-1">
-          <StockHealthCard />
-        </div>
-      </div>
-
-      {/* Recommended Orders */}
-      <div className="w-full">
-        <RecommendedOrdersTable />
-      </div>
-
-      {/* Top Products vs Slow Moving */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <TopProductsList />
-        <SlowMovingList />
-      </div>
-
-      {/* Business Insight */}
-      <div className="w-full">
-        <BusinessInsightCard />
-      </div>
     </div>
   );
 }

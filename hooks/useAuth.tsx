@@ -11,7 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
-  loginDemo: (tenantId?: string) => Promise<void>;
+  loginDemo: (tenantId?: string, replaceRoute?: boolean) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -50,12 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
-  const loginDemo = async (tenantId?: string) => {
-    setIsLoading(true);
+  const loginDemo = async (tenantId?: string, replaceRoute: boolean = false) => {
     const demoUser = await authService.signInDemo(tenantId);
     setUser(demoUser);
     setIsLoading(false);
-    router.push("/dashboard");
+    if (replaceRoute) {
+      router.replace("/dashboard");
+    } else {
+      router.push("/dashboard");
+    }
   };
 
   const logout = async () => {

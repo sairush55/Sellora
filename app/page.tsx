@@ -1,18 +1,32 @@
 import React from "react";
+import dynamic from "next/dynamic";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { HeroSection } from "@/components/landing/HeroSection";
-import { FeatureGrid } from "@/components/landing/FeatureGrid";
-import { ExecutivePreview } from "@/components/landing/ExecutivePreview";
-import { LandingFooter } from "@/components/landing/LandingFooter";
+import { MobileStickyDemoBar } from "@/components/landing/MobileStickyDemoBar";
+
+const HowItWorks = dynamic(() =>
+  import("@/components/landing/HowItWorks").then((mod) => mod.HowItWorks)
+);
+const FeatureGrid = dynamic(() =>
+  import("@/components/landing/FeatureGrid").then((mod) => mod.FeatureGrid)
+);
+const FaqSection = dynamic(() =>
+  import("@/components/landing/FaqSection").then((mod) => mod.FaqSection)
+);
+const LandingFooter = dynamic(() =>
+  import("@/components/landing/LandingFooter").then((mod) => mod.LandingFooter)
+);
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen w-full bg-white relative">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#FAFAF7] relative">
       <LandingNavbar />
       <HeroSection />
+      <HowItWorks />
       <FeatureGrid />
-      <ExecutivePreview />
+      <FaqSection />
       <LandingFooter />
+      <MobileStickyDemoBar />
     </main>
   );
 }

@@ -8,6 +8,7 @@ import {
   InvoiceImportResult,
 } from "@/services/invoiceParserService";
 import { formatINR } from "@/lib/utils";
+import { useLanguage } from "@/hooks/useLanguage";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -39,6 +40,7 @@ export function InvoiceUploadModal({
   categories,
   onImportSuccess,
 }: InvoiceUploadModalProps) {
+  const { t } = useLanguage();
   const [step, setStep] = useState<"upload" | "review">("upload");
   const [tabMode, setTabMode] = useState<"pdf" | "text">("pdf");
   const [pastedText, setPastedText] = useState<string>("");
@@ -91,6 +93,12 @@ export function InvoiceUploadModal({
   const processFile = async (file: File) => {
     setErrorMessage(null);
     setRawTextPreview(null);
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrorMessage(t.offline.pdfRequiresInternet);
+      return;
+    }
+
     setIsProcessing(true);
 
     try {

@@ -249,7 +249,6 @@ const DEFAULT_PRODUCTS: Array<Omit<Product, "id" | "shopId" | "createdAt" | "upd
     supplierLeadTime: 1,
     minOrderQuantity: 25,
     unit: "Pks",
-    imageUrl: "https://images.unsplash.com/photo-1622484212850-cab596d744f4?w=150&auto=format&fit=crop&q=80",
     status: "healthy",
   },
   {

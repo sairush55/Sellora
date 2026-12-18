@@ -4,44 +4,79 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --bg: #FAFAF7;
+    --surface: #FFFFFF;
+    --border-subtle: #ECECE6;
+    --text-primary: #1A1A1A;
+    --text-secondary: #5F6368;
+    --brand-yellow: #eab308;
+    --tint-yellow: #FEF9C3;
+    --tint-green: #DCFCE7;
+    --tint-red: #FEE2E2;
+    --tint-orange: #FFEDD5;
+    --status-green: #16A34A;
+    --status-orange: #EA580C;
+    --status-red: #DC2626;
+
+    --background: 60 20% 98%;
+    --foreground: 0 0% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 0% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --popover-foreground: 0 0% 10%;
+    --primary: 0 0% 10%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 60 14% 95%;
+    --secondary-foreground: 0 0% 10%;
+    --muted: 60 14% 95%;
+    --muted-foreground: 213 5% 39%;
     --accent: 45 93% 47%;
-    --accent-foreground: 222.2 84% 4.9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 45 93% 47%;
-    --radius: 0.5rem;
+    --accent-foreground: 0 0% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 60 11% 91%;
+    --input: 60 11% 91%;
+    --ring: 0 0% 10%;
+    --radius: 0.75rem;
   }
 
   * {
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
+    background-color: var(--bg);
+    color: var(--text-primary);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Monospaced numerals for currency and metrics alignment */
-  .font-mono {
+  /* Accessible keyboard focus ring on all interactive controls */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid #1A1A1A;
+    outline-offset: 2px;
+  }
+
+  /* Tabular numerals for aligned ₹ INR amounts and metrics */
+  .font-mono,
+  .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom scrollbar styling for compact desktop dashboard */
+/* Custom scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -50,23 +85,47 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
+  background: #d4d4cc;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1;
+  background: #b8b8ae;
 }
 
-/* Minimalist Modern Design System Utilities */
+/* Design System Section & Surface Utilities (8px grid) */
+.section-py {
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+@media (min-width: 768px) {
+  .section-py {
+    padding-top: 104px;
+    padding-bottom: 104px;
+  }
+}
+
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.surface-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.highlight-yellow {
+  background-color: var(--tint-yellow);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 0 6px;
+}
+
 .gradient-text {
-  background: linear-gradient(135deg, #b45309 0%, #d97706 50%, #ca8a04 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.gradient-text-electric {
-  background: linear-gradient(to right, #eab308, #f59e0b);
+  background: linear-gradient(135deg, #1A1A1A 0%, #713f12 60%, #854d0e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -74,30 +133,47 @@
 
 .gradient-underline {
   position: absolute;
-  bottom: -0.25rem;
+  bottom: -0.2rem;
   left: 0;
-  height: 0.6rem;
+  height: 0.55rem;
   width: 100%;
-  border-radius: 0.125rem;
-  background: linear-gradient(to right, rgba(234, 179, 8, 0.4), rgba(245, 158, 11, 0.15));
+  border-radius: 0.25rem;
+  background: rgba(234, 179, 8, 0.45);
   z-index: -1;
 }
 
 .bg-dot-pattern-dark {
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1.2px, transparent 1.2px);
-  background-size: 28px 28px;
+  background-size: 24px 24px;
 }
 
 .bg-dot-pattern-light {
-  background-image: radial-gradient(circle, rgba(15, 23, 42, 0.06) 1.2px, transparent 1.2px);
-  background-size: 28px 28px;
+  background-image: radial-gradient(circle, rgba(26, 26, 26, 0.06) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
 }
 
 .glow-accent {
   background: radial-gradient(circle, rgba(234, 179, 8, 0.22) 0%, rgba(234, 179, 8, 0) 70%);
 }
 
-.card-gradient-border {
-  background: linear-gradient(135deg, rgba(234, 179, 8, 0.4), rgba(245, 158, 11, 0.15), rgba(234, 179, 8, 0.3));
-  padding: 1px;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

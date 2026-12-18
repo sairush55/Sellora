@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useShop } from "@/hooks/useShop";
+import { useLanguage } from "@/hooks/useLanguage";
 import { productService, ProductFilterOptions } from "@/services/productService";
 import { categoryService } from "@/services/categoryService";
 import { supplierService } from "@/services/supplierService";
@@ -34,6 +35,7 @@ import Link from "next/link";
 
 export default function ProductsPage() {
   const { shop } = useShop();
+  const { t } = useLanguage();
   const shopId = shop.id;
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -143,7 +145,7 @@ export default function ProductsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-extrabold text-charcoal-950 tracking-tight">
-              Product Catalog Management
+              {t.inventory.catalogTitle}
             </h1>
             <Badge variant="healthy" dot>
               {products.length} Active SKUs
@@ -172,7 +174,7 @@ export default function ProductsPage() {
             className="text-xs font-semibold gap-1.5 border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100 shadow-2xs"
           >
             <FileText className="w-3.5 h-3.5 text-amber-600" />
-            Upload Billing PDF
+            {t.inventory.uploadPdf}
           </Button>
           <Button
             variant="primary"
@@ -184,7 +186,7 @@ export default function ProductsPage() {
             className="text-xs font-semibold gap-1.5 shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            Add New Product
+            {t.inventory.addProduct}
           </Button>
         </div>
       </div>
@@ -228,12 +230,38 @@ export default function ProductsPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Quick Filter Pills: All / Low / Out */}
+            <div className="flex items-center gap-1" role="group" aria-label="Filter stock by status">
+              {[
+                { id: "all", label: t.common.all },
+                { id: "low_stock", label: t.common.low },
+                { id: "out_of_stock", label: t.common.out },
+              ].map((pill) => {
+                const active = selectedStatus === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setSelectedStatus(pill.id)}
+                    className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#eab308] border-[#eab308] text-[#1A1A1A]"
+                        : "bg-[#FAFAF7] border-[#ECECE6] text-[#5F6368] hover:text-[#1A1A1A] hover:bg-white"
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Category Filter */}
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="h-9 px-2.5 rounded-lg border border-zinc-200 text-xs text-zinc-700 bg-zinc-50 focus:outline-none"
+              aria-label="Filter by category"
+              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
@@ -247,7 +275,8 @@ export default function ProductsPage() {
             <select
               value={selectedSupplier}
               onChange={(e) => setSelectedSupplier(e.target.value)}
-              className="h-9 px-2.5 rounded-lg border border-zinc-200 text-xs text-zinc-700 bg-zinc-50 focus:outline-none"
+              aria-label="Filter by supplier"
+              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
             >
               <option value="all">All Suppliers</option>
               {suppliers.map((s) => (
@@ -255,19 +284,6 @@ export default function ProductsPage() {
                   {s.name}
                 </option>
               ))}
-            </select>
-
-            {/* Status Filter */}
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="h-9 px-2.5 rounded-lg border border-zinc-200 text-xs text-zinc-700 bg-zinc-50 focus:outline-none"
-            >
-              <option value="all">All Stock Status</option>
-              <option value="healthy">Healthy</option>
-              <option value="low_stock">Low Stock</option>
-              <option value="out_of_stock">Out of Stock</option>
-              <option value="overstocked">Overstocked</option>
             </select>
 
             {/* View Mode Switcher */}
@@ -570,9 +586,9 @@ export default function ProductsPage() {
                     </tr>
                   ) : (
                     products.map((p) => (
-                      <tr key={p.id} className="hover:bg-zinc-50/70 transition-colors">
+                      <tr key={p.id} className="hover:bg-[#FAFAF7] transition-colors">
                         {/* Product Name & SKU & Image */}
-                        <td className="py-3 px-4">
+                        <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
                             {p.imageUrl ? (
                               <img

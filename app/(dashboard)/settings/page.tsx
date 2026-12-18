@@ -3,16 +3,22 @@
 import React, { useState } from "react";
 import { useShop } from "@/hooks/useShop";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useOffline } from "@/components/pwa/OfflineManager";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
+import { Badge } from "@/components/ui/Badge";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
-import { Store, User, Phone, Mail, CheckCircle2, RotateCcw, LogOut, Trash2 } from "lucide-react";
+import { Store, User, Phone, Mail, CheckCircle2, RotateCcw, LogOut, Trash2, Wifi, WifiOff, Languages } from "lucide-react";
 
 export default function SettingsPage() {
   const { shop, updateShop, resetToDemo } = useShop();
   const { logout, user } = useAuth();
+  const { t } = useLanguage();
+  const { isOnline, offlineReady, swSupported } = useOffline();
   const router = useRouter();
   const [formData, setFormData] = useState({
     name: shop.name,
@@ -50,6 +56,45 @@ export default function SettingsPage() {
           Shop settings updated successfully.
         </div>
       )}
+
+      {/* Language & Offline PWA Controls */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Languages strokeWidth={1.5} className="w-4 h-4 text-[#1A1A1A]" aria-hidden="true" />
+              <CardTitle>{t.settings.languageTitle}</CardTitle>
+            </div>
+            <CardDescription>{t.settings.languageDesc}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <LanguageSwitcher className="w-full justify-between" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {isOnline ? (
+                  <Wifi strokeWidth={1.5} className="w-4 h-4 text-[#16A34A]" aria-hidden="true" />
+                ) : (
+                  <WifiOff strokeWidth={1.5} className="w-4 h-4 text-[#EA580C]" aria-hidden="true" />
+                )}
+                <CardTitle>{t.settings.offlineTitle}</CardTitle>
+              </div>
+              <Badge variant={offlineReady ? "healthy" : "neutral"} dot>
+                {offlineReady
+                  ? t.offline.swReady
+                  : swSupported
+                  ? t.offline.swPending
+                  : t.offline.swUnsupported}
+              </Badge>
+            </div>
+            <CardDescription>{t.settings.offlineDesc}</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
 
       <form onSubmit={handleSave} className="space-y-6">
         <Card>

@@ -8,22 +8,28 @@ import {
   LayoutDashboard,
   ReceiptText,
   Boxes,
+  Menu,
   AlertTriangle,
   CalendarCheck,
   X,
-  Store,
   History,
   RotateCw,
   BarChart3,
   Settings,
   LogOut,
+  Smartphone,
+  Truck,
+  Tag,
 } from "lucide-react";
 import { SelloraLogo } from "../branding/SelloraLogo";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { useShop } from "@/hooks/useShop";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/hooks/useLanguage";
 
 interface MobileNavProps {
   isOpen: boolean;
+  onOpen?: () => void;
   onClose: () => void;
 }
 
@@ -31,7 +37,6 @@ interface MobileNavItem {
   label: string;
   href: string;
   icon: React.ElementType;
-  badge?: number | string;
 }
 
 interface MobileNavSection {
@@ -39,131 +44,145 @@ interface MobileNavSection {
   items: MobileNavItem[];
 }
 
-export function MobileNav({ isOpen, onClose }: MobileNavProps) {
+export function MobileNav({ isOpen, onOpen, onClose }: MobileNavProps) {
   const pathname = usePathname();
   const { shop } = useShop();
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
+  const { t } = useLanguage();
 
   const bottomLinks: MobileNavItem[] = [
-    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { label: "POS Bill", href: "/sales/pos", icon: ReceiptText },
-    { label: "Inventory", href: "/inventory", icon: Boxes },
-    { label: "Analytics", href: "/analytics", icon: BarChart3 },
-    { label: "Reorders", href: "/inventory/reorders", icon: RotateCw },
+    { label: t.nav.home, href: "/dashboard", icon: LayoutDashboard },
+    { label: t.nav.billing, href: "/sales/pos", icon: ReceiptText },
+    { label: t.nav.stock, href: "/inventory", icon: Boxes },
   ];
 
   const drawerSections: MobileNavSection[] = [
     {
-      title: "Sales",
+      title: t.nav.billing,
       items: [
-        { label: "POS Billing", href: "/sales/pos", icon: ReceiptText },
-        { label: "Sales History", href: "/sales/history", icon: History },
-        { label: "Daily Summary", href: "/sales/daily-summary", icon: CalendarCheck },
+        { label: t.nav.newBillPos, href: "/sales/pos", icon: ReceiptText },
+        { label: t.nav.salesHistory, href: "/sales/history", icon: History },
+        { label: t.nav.dailySummary, href: "/sales/daily-summary", icon: CalendarCheck },
       ],
     },
     {
-      title: "Inventory",
+      title: t.nav.stock,
       items: [
-        { label: "Live Inventory", href: "/inventory", icon: Boxes },
-        { label: "Products Catalog", href: "/inventory/products", icon: Boxes },
-        { label: "Categories", href: "/inventory/categories", icon: Boxes },
-        { label: "Suppliers", href: "/inventory/suppliers", icon: Boxes },
-        { label: "Stock Alerts", href: "/inventory/stock-alerts", icon: AlertTriangle },
-        { label: "Reorders Queue", href: "/inventory/reorders", icon: RotateCw },
+        { label: t.nav.stockList, href: "/inventory", icon: Boxes },
+        { label: t.nav.products, href: "/inventory/products", icon: Boxes },
+        { label: t.nav.reorders, href: "/inventory/reorders", icon: RotateCw },
+        { label: t.nav.stockAlerts, href: "/inventory/stock-alerts", icon: AlertTriangle },
+        { label: t.nav.suppliers, href: "/inventory/suppliers", icon: Truck },
+        { label: t.nav.categories, href: "/inventory/categories", icon: Tag },
       ],
     },
     {
-      title: "Analytics & Intelligence",
+      title: t.nav.reports,
       items: [
-        { label: "Executive Analytics", href: "/analytics", icon: BarChart3 },
-      ],
-    },
-    {
-      title: "Preferences",
-      items: [
-        { label: "Shop Settings", href: "/settings", icon: Settings },
+        { label: t.nav.analytics, href: "/analytics", icon: BarChart3 },
+        { label: t.common.shopSettings, href: "/settings", icon: Settings },
       ],
     },
   ];
 
   return (
     <>
-      {/* 1. Fixed Bottom Navigation for Mobile */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 border-t border-zinc-200/90 backdrop-blur-md px-2 py-1 flex items-center justify-around shadow-lg">
+      {/* 1. Fixed 4-Item Bottom Tab Bar on Mobile */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 border-t border-[#ECECE6] backdrop-blur-md px-2 py-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.05)]"
+      >
         {bottomLinks.map((link) => {
           const Icon = link.icon;
-          const isActive = pathname === link.href;
+          const isActive =
+            pathname === link.href ||
+            (link.href !== "/dashboard" && pathname.startsWith(link.href));
 
           return (
             <Link
               key={link.href}
               href={link.href}
               className={cn(
-                "flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors relative min-w-[56px]",
-                isActive ? "text-brand-600 font-semibold" : "text-zinc-500 hover:text-zinc-900"
+                "flex flex-col items-center justify-center min-h-[48px] min-w-[64px] px-3 py-1 rounded-xl transition-colors",
+                isActive
+                  ? "bg-[#FEF9C3] text-[#1A1A1A] font-semibold"
+                  : "text-[#5F6368] hover:text-[#1A1A1A]"
               )}
             >
-              <div className="relative">
-                <Icon className={cn("w-5 h-5", isActive ? "text-brand-600" : "text-zinc-500")} />
-                {link.badge && (
-                  <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] font-bold px-1 rounded-full">
-                    {link.badge}
-                  </span>
-                )}
-              </div>
-              <span className="text-[10px] mt-0.5 tracking-tight">{link.label}</span>
+              <Icon strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+              <span className="text-[11px] mt-0.5 leading-tight">{link.label}</span>
             </Link>
           );
         })}
+
+        <button
+          type="button"
+          onClick={() => (onOpen ? onOpen() : onClose())}
+          aria-label="Open full shop menu"
+          aria-expanded={isOpen}
+          className={cn(
+            "flex flex-col items-center justify-center min-h-[48px] min-w-[64px] px-3 py-1 rounded-xl transition-colors cursor-pointer",
+            isOpen
+              ? "bg-[#FEF9C3] text-[#1A1A1A] font-semibold"
+              : "text-[#5F6368] hover:text-[#1A1A1A]"
+          )}
+        >
+          <Menu strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
+          <span className="text-[11px] mt-0.5 leading-tight">{t.nav.more}</span>
+        </button>
       </nav>
 
       {/* 2. Slide-out Drawer Menu */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Shop menu">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-[#1A1A1A]/35 backdrop-blur-xs transition-opacity"
             onClick={onClose}
+            aria-hidden="true"
           />
 
-          {/* Drawer Content */}
-          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white shadow-xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
-            <div className="flex items-center justify-between p-4 border-b border-zinc-100">
-              <SelloraLogo size="sm" />
+          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white border-r border-[#ECECE6] shadow-card-hover flex flex-col z-10">
+            <div className="flex items-center justify-between px-4 h-16 border-b border-[#ECECE6]">
+              <SelloraLogo size="sm" showTagline={false} />
               <button
+                type="button"
                 onClick={onClose}
-                className="p-1.5 text-zinc-400 hover:text-zinc-700 rounded-md"
+                aria-label="Close navigation menu"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5F6368] hover:text-[#1A1A1A] rounded-xl cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Shop summary */}
-            <div className="p-3 bg-zinc-50 border-b border-zinc-100">
-              <p className="text-xs font-semibold text-zinc-900">{shop?.name || "Ravi Stores"}</p>
-              <p className="text-[11px] text-zinc-500 capitalize">{shop?.businessType} • ₹ INR</p>
+            <div className="px-4 py-3 bg-[#FAFAF7] border-b border-[#ECECE6]">
+              <p className="text-xs font-bold text-[#1A1A1A] truncate">{shop?.name || "Your Shop"}</p>
+              <p className="text-xs text-[#5F6368] capitalize">{shop?.businessType || "Retail"} • ₹ INR</p>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-5">
+            <div className="flex-1 overflow-y-auto p-3 space-y-5">
               <Link
                 href="/dashboard"
                 onClick={onClose}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold",
+                  "flex items-center gap-3 px-3 min-h-[44px] rounded-xl text-sm font-medium",
                   pathname === "/dashboard"
-                    ? "bg-charcoal-900 text-white"
-                    : "text-zinc-700 hover:bg-zinc-100"
+                    ? "bg-[#FEF9C3] text-[#1A1A1A] font-semibold"
+                    : "text-[#5F6368] hover:bg-[#FAFAF7] hover:text-[#1A1A1A]"
                 )}
               >
-                <LayoutDashboard className="w-4 h-4" />
-                Dashboard Overview
+                <LayoutDashboard strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                <span>{t.nav.dashboard}</span>
               </Link>
+
+              <div className="px-1">
+                <LanguageSwitcher className="w-full justify-between" />
+              </div>
 
               {drawerSections.map((section, idx) => (
                 <div key={idx} className="space-y-1">
-                  <h5 className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 px-3">
+                  <p className="text-[11px] uppercase font-semibold tracking-wider text-[#5F6368] px-3">
                     {section.title}
-                  </h5>
+                  </p>
                   {section.items.map((item) => {
                     const Icon = item.icon;
                     const isActive = pathname === item.href;
@@ -173,21 +192,14 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                         href={item.href}
                         onClick={onClose}
                         className={cn(
-                          "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium",
+                          "flex items-center gap-3 px-3 min-h-[44px] rounded-xl text-sm font-medium",
                           isActive
-                            ? "bg-charcoal-900 text-white"
-                            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                            ? "bg-[#FEF9C3] text-[#1A1A1A] font-semibold"
+                            : "text-[#5F6368] hover:bg-[#FAFAF7] hover:text-[#1A1A1A]"
                         )}
                       >
-                        <div className="flex items-center gap-2.5">
-                          <Icon className="w-4 h-4 text-zinc-400" />
-                          <span>{item.label}</span>
-                        </div>
-                        {item.badge && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                            {item.badge}
-                          </span>
-                        )}
+                        <Icon strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                        <span>{item.label}</span>
                       </Link>
                     );
                   })}
@@ -195,8 +207,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
               ))}
             </div>
 
-            <div className="p-4 border-t border-zinc-100 space-y-2">
-              {/* Install Sellora App Button */}
+            <div className="p-3 border-t border-[#ECECE6] space-y-2 bg-[#FAFAF7]">
               <button
                 type="button"
                 onClick={() => {
@@ -205,18 +216,17 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     window.dispatchEvent(new CustomEvent("sellora:trigger-install"));
                   }
                 }}
-                className="w-full flex items-center justify-between py-2 px-3 text-xs font-semibold text-brand-900 bg-brand-50 hover:bg-brand-100/80 border border-brand-200/80 rounded-xl transition-all cursor-pointer shadow-2xs"
+                className="w-full min-h-[44px] flex items-center justify-between px-3 text-xs font-semibold text-[#1A1A1A] bg-[#FEF9C3] hover:bg-[#eab308] border border-[#FEF08A] rounded-xl transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm">📲</span>
-                  <span>Install as App</span>
-                </div>
-                <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-brand-500 text-charcoal-950">
+                <span className="flex items-center gap-2">
+                  <Smartphone strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                  <span>{t.common.installApp}</span>
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#1A1A1A]">
                   PWA
                 </span>
               </button>
 
-              {/* Replay Logo Animation Button */}
               <button
                 type="button"
                 onClick={() => {
@@ -225,21 +235,22 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     window.dispatchEvent(new CustomEvent("sellora:replay-splash"));
                   }
                 }}
-                className="w-full flex items-center justify-center gap-2 py-1.5 px-3 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 text-xs font-medium text-[#5F6368] hover:text-[#1A1A1A] hover:bg-white rounded-xl transition-colors cursor-pointer"
               >
-                <RotateCw className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Replay Brand Intro</span>
+                <RotateCw strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                <span>{t.common.replayIntro}</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   logout();
                 }}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors cursor-pointer"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 text-xs font-semibold text-[#B91C1C] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] rounded-xl transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" />
-                Sign Out
+                <LogOut strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
+                <span>{t.common.signOut}</span>
               </button>
             </div>
           </div>

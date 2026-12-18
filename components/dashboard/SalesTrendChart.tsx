@@ -3,15 +3,17 @@
 import React, { useState, useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../ui/Card";
 import { useShop } from "@/hooks/useShop";
+import { useLanguage } from "@/hooks/useLanguage";
 import { analyticsService } from "@/services/analyticsService";
 import { formatINR } from "@/lib/utils";
 import { TrendingUp, BarChart2 } from "lucide-react";
 
 export function SalesTrendChart() {
   const { shop } = useShop();
+  const { t } = useLanguage();
   const shopId = shop?.id || "shop-1";
 
-  const [activeRange, setActiveRange] = useState<"today" | "7d" | "30d">("today");
+  const [activeRange, setActiveRange] = useState<"today" | "7d" | "30d">("7d");
 
   const dateRange = useMemo(() => {
     switch (activeRange) {
@@ -33,54 +35,42 @@ export function SalesTrendChart() {
 
   return (
     <Card className="flex flex-col justify-between">
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-3 border-b border-[#ECECE6]">
         <div>
           <div className="flex items-center gap-2">
-            <CardTitle>Sales Trend & Store Velocity</CardTitle>
-            <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-              <TrendingUp className="w-3 h-3" /> Live Database
-            </span>
+            <CardTitle>
+              {activeRange === "7d"
+                ? t.dashboard.sales7d
+                : activeRange === "today"
+                ? t.dashboard.salesToday
+                : t.dashboard.sales30d}
+            </CardTitle>
           </div>
-          <CardDescription>
-            Actual store turnover pacing: {formatINR(totalPeriodRevenue)} in period
+          <CardDescription className="tabular-nums">
+            {t.dashboard.totalInRange}: {formatINR(totalPeriodRevenue)}
           </CardDescription>
         </div>
 
         {/* Range Selector */}
-        <div className="flex items-center rounded-lg border border-zinc-200 p-0.5 bg-zinc-50 text-xs font-medium text-zinc-600">
-          <button
-            type="button"
-            onClick={() => setActiveRange("today")}
-            className={`px-2.5 py-1 rounded-md transition-all ${
-              activeRange === "today"
-                ? "bg-white text-zinc-900 shadow-2xs font-semibold"
-                : "hover:text-zinc-900"
-            }`}
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveRange("7d")}
-            className={`px-2.5 py-1 rounded-md transition-all ${
-              activeRange === "7d"
-                ? "bg-white text-zinc-900 shadow-2xs font-semibold"
-                : "hover:text-zinc-900"
-            }`}
-          >
-            7 Days
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveRange("30d")}
-            className={`px-2.5 py-1 rounded-md transition-all ${
-              activeRange === "30d"
-                ? "bg-white text-zinc-900 shadow-2xs font-semibold"
-                : "hover:text-zinc-900"
-            }`}
-          >
-            30 Days
-          </button>
+        <div className="flex items-center rounded-xl border border-[#ECECE6] p-1 bg-[#FAFAF7] text-xs font-medium text-[#5F6368]">
+          {[
+            { id: "7d" as const, label: t.dashboard.range7d },
+            { id: "today" as const, label: t.dashboard.rangeToday },
+            { id: "30d" as const, label: t.dashboard.range30d },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveRange(tab.id)}
+              className={`min-h-[36px] px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                activeRange === tab.id
+                  ? "bg-white text-[#1A1A1A] shadow-subtle font-semibold"
+                  : "hover:text-[#1A1A1A]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </CardHeader>
 
@@ -96,28 +86,28 @@ export function SalesTrendChart() {
                 className="flex-1 flex flex-col items-center h-full justify-end group relative cursor-pointer"
               >
                 {/* Tooltip Hover Pill */}
-                <div className="absolute -top-12 z-20 hidden group-hover:flex flex-col items-center bg-charcoal-950 text-white text-[10px] px-2 py-1 rounded shadow-lg pointer-events-none whitespace-nowrap">
-                  <span className="font-bold">{point.label}</span>
-                  <span className="font-mono text-emerald-400 font-semibold">
+                <div className="absolute -top-12 z-20 hidden group-hover:flex flex-col items-center bg-[#1A1A1A] text-white text-[11px] px-2.5 py-1 rounded-lg shadow-card pointer-events-none whitespace-nowrap tabular-nums">
+                  <span className="font-semibold">{point.label}</span>
+                  <span className="text-[#fde047] font-semibold">
                     {formatINR(point.revenue)}
                   </span>
-                  <span className="text-[9px] text-zinc-400">
+                  <span className="text-[10px] text-zinc-300">
                     {point.bills} bills • {point.units} units
                   </span>
                 </div>
 
                 {/* Actual Sales Bar */}
                 <div
-                  className={`w-full rounded-t transition-all duration-300 relative ${
+                  className={`w-full rounded-t-lg transition-all duration-200 relative ${
                     point.revenue > 0
-                      ? "bg-charcoal-900 group-hover:bg-brand-600"
-                      : "bg-zinc-200 group-hover:bg-zinc-400"
+                      ? "bg-[#1A1A1A] group-hover:bg-[#eab308]"
+                      : "bg-[#ECECE6] group-hover:bg-zinc-300"
                   }`}
                   style={{ height: `${heightPct}%` }}
                 />
 
                 {/* Time Axis label */}
-                <span className="text-[9px] sm:text-[10px] font-mono text-zinc-400 mt-2 truncate group-hover:text-zinc-900">
+                <span className="text-[10px] font-medium text-[#5F6368] mt-2 truncate group-hover:text-[#1A1A1A] tabular-nums">
                   {point.label}
                 </span>
               </div>
