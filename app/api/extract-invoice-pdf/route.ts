@@ -35,7 +35,7 @@ function normalizeUnit(unitStr: string): string {
   if (u.includes("pc") || u.includes("nos") || u.includes("piece") || u.includes("unit")) return "Pcs";
   if (u.includes("kg") || u.includes("kilo") || u.includes("gm") || u.includes("gram")) return "Kg";
   if (u.includes("bag") || u.includes("sack")) return "Bags";
-  if (u.includes("pkt") || u.includes("pack") || u.includes("pac") || u.includes("pouch")) return "Pks";
+  if (u.includes("pkt") || u.includes("pks") || u.includes("pk") || u.includes("pack") || u.includes("pac") || u.includes("pouch")) return "Pks";
   if (u.includes("ltr") || u.includes("liter") || u.includes("litre") || u.includes("ml")) return "Litres";
   if (u.includes("btl") || u.includes("bottle")) return "Bottles";
   if (u.includes("tin") || u.includes("can") || u.includes("jar")) return "Tins";
@@ -47,8 +47,13 @@ function normalizeUnit(unitStr: string): string {
 function parseNumeric(val: number | string | undefined | null): number {
   if (val === undefined || val === null) return 0;
   if (typeof val === "number") return isNaN(val) ? 0 : val;
-  const cleaned = String(val).replace(/[^0-9.]/g, "");
-  const num = parseFloat(cleaned);
+  const cleaned = String(val)
+    .replace(/(?:rs\.?|inr|₹)/gi, "")
+    .replace(/,/g, "")
+    .trim();
+  const m = cleaned.match(/\d+(?:\.\d+)?/);
+  if (!m) return 0;
+  const num = parseFloat(m[0]);
   return isNaN(num) ? 0 : num;
 }
 
@@ -75,7 +80,7 @@ function extractInvoiceFinancialSummary(rawText: string): InvoiceFinancialSummar
       l.includes("taxable amount") ||
       l.includes("total taxable")
     ) {
-      const nums = line.match(/(?:₹|rs\.?)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/gi);
+      const nums = line.match(/(?:₹|rs\.?)?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi);
       if (nums && nums.length > 0) {
         const lastNum = parseNumeric(nums[nums.length - 1]);
         if (lastNum > 0 && subtotal === 0) {
@@ -87,7 +92,7 @@ function extractInvoiceFinancialSummary(rawText: string): InvoiceFinancialSummar
 
     // 2. CGST
     if (l.includes("cgst")) {
-      const nums = line.match(/(?:₹|rs\.?)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/gi);
+      const nums = line.match(/(?:₹|rs\.?)?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi);
       if (nums && nums.length > 0) {
         const lastNum = parseNumeric(nums[nums.length - 1]);
         if (lastNum > 0) cgst = Math.max(cgst, lastNum);
@@ -96,7 +101,7 @@ function extractInvoiceFinancialSummary(rawText: string): InvoiceFinancialSummar
 
     // 3. SGST / UTGST
     if (l.includes("sgst") || l.includes("utgst")) {
-      const nums = line.match(/(?:₹|rs\.?)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/gi);
+      const nums = line.match(/(?:₹|rs\.?)?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi);
       if (nums && nums.length > 0) {
         const lastNum = parseNumeric(nums[nums.length - 1]);
         if (lastNum > 0) sgst = Math.max(sgst, lastNum);
@@ -105,7 +110,7 @@ function extractInvoiceFinancialSummary(rawText: string): InvoiceFinancialSummar
 
     // 4. IGST
     if (l.includes("igst")) {
-      const nums = line.match(/(?:₹|rs\.?)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/gi);
+      const nums = line.match(/(?:₹|rs\.?)?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi);
       if (nums && nums.length > 0) {
         const lastNum = parseNumeric(nums[nums.length - 1]);
         if (lastNum > 0) igst = Math.max(igst, lastNum);
@@ -120,7 +125,7 @@ function extractInvoiceFinancialSummary(rawText: string): InvoiceFinancialSummar
       l.includes("gst total") ||
       (l.startsWith("gst") && l.includes("total"))
     ) {
-      const nums = line.match(/(?:₹|rs\.?)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/gi);
+      const nums = line.match(/(?:₹|rs\.?)?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi);
       if (nums && nums.length > 0) {
         const lastNum = parseNumeric(nums[nums.length - 1]);
         if (lastNum > 0) totalTax = Math.max(totalTax, lastNum);
@@ -137,7 +142,7 @@ function extractInvoiceFinancialSummary(rawText: string): InvoiceFinancialSummar
       l.includes("total payable") ||
       l.includes("total invoice amount")
     ) {
-      const nums = line.match(/(?:₹|rs\.?)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/gi);
+      const nums = line.match(/(?:₹|rs\.?)?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi);
       if (nums && nums.length > 0) {
         const lastNum = parseNumeric(nums[nums.length - 1]);
         if (lastNum > 0) grandTotal = Math.max(grandTotal, lastNum);
@@ -198,12 +203,21 @@ function isExcludedLine(line: string): boolean {
     l.startsWith("total amount") ||
     l.startsWith("total taxable") ||
     l.startsWith("total qty") ||
+    l.startsWith("total gst") ||
+    l.startsWith("total tax") ||
+    l.startsWith("taxable") ||
     l.startsWith("round off") ||
     l.startsWith("buyer") ||
     l.startsWith("consignee") ||
     l.startsWith("customer") ||
+    l.startsWith("bill to") ||
     l.startsWith("billed to") ||
     l.startsWith("shipped to") ||
+    l.startsWith("invoice no") ||
+    l.startsWith("invoice date") ||
+    l.startsWith("note") ||
+    l.startsWith("phone") ||
+    l.startsWith("email") ||
     l.startsWith("supplier") ||
     l.startsWith("seller") ||
     l.startsWith("vendor") ||
@@ -482,6 +496,8 @@ function parseInvoiceText(rawText: string): {
   };
 
   let activeHeaderMap: TableHeaderMap | null = null;
+  const hasExplicitHeader = lines.some((l) => isTableHeaderLine(l));
+  let seenExplicitHeader = false;
 
   // 2. Iterate through lines with multi-strategy parsing
   for (let i = 0; i < lines.length; i++) {
@@ -489,6 +505,7 @@ function parseInvoiceText(rawText: string): {
 
     // Check if line is a table header
     if (isTableHeaderLine(line)) {
+      seenExplicitHeader = true;
       let delim: "pipe" | "tab" | "multispace" | "comma" | null = null;
       if (line.includes("|")) delim = "pipe";
       else if (line.includes("\t")) delim = "tab";
@@ -500,6 +517,8 @@ function parseInvoiceText(rawText: string): {
       }
       continue;
     }
+
+    if (hasExplicitHeader && !seenExplicitHeader) continue;
 
     if (isExcludedLine(line)) continue;
 
@@ -735,37 +754,39 @@ function parseInvoiceText(rawText: string): {
     }
 
     // -------------------------------------------------------------
-    // STRATEGY 4: Flexible Single-Line Pattern (Spaces + trailing Qty + Rate)
+    // STRATEGY 4: Flexible Single-Line Pattern (Spaces + trailing Qty + [Unit?] + [Rs./INR/₹?] + Rate + [Total?])
     // Matches: [Product Name] [Qty] [Unit?] [Rate] [Total?] OR [Product Name] [Rate] [Qty] [Total?]
     // -------------------------------------------------------------
-    const trailingRegex = /\s+(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?:\s+(\d+(?:,\d{3})*(?:\.\d{1,2})?))?$/;
+    const trailingRegex = /\s+(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?:\s+([a-zA-Z]{2,10}))?\s+(?:(?:₹|rs\.?|inr)\s*)?(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?:\s+(?:(?:₹|rs\.?|inr)\s*)?(\d+(?:,\d{3})*(?:\.\d{1,2})?))?$/i;
     const match = line.match(trailingRegex);
     if (match) {
       const rawName = line.slice(0, match.index).trim();
       const val1 = parseNumeric(match[1]);
-      const val2 = parseNumeric(match[2]);
-      const val3 = match[3] ? parseNumeric(match[3]) : 0;
+      const unitToken = match[2];
+      const val2 = parseNumeric(match[3]);
+      const val3 = match[4] ? parseNumeric(match[4]) : 0;
 
       let qty = 0;
       let rate = 0;
 
+      const str1WithUnit = unitToken ? `${match[1]} ${unitToken}` : match[1];
       if (val3 > 0) {
         if (Math.abs(val1 * val2 - val3) < Math.max(3, val3 * 0.05)) {
-          const res = disambiguateQtyAndRate(val1, val2, match[1], match[2], line, false);
+          const res = disambiguateQtyAndRate(val1, val2, str1WithUnit, match[3], line, false);
           qty = res.qty;
           rate = res.rate;
         } else {
-          const res = disambiguateQtyAndRate(val1, val2, match[1], match[2], line, false);
+          const res = disambiguateQtyAndRate(val1, val2, str1WithUnit, match[3], line, false);
           qty = res.qty;
           rate = res.rate;
         }
       } else {
-        const res = disambiguateQtyAndRate(val1, val2, match[1], match[2], line, false);
+        const res = disambiguateQtyAndRate(val1, val2, str1WithUnit, match[3], line, false);
         qty = res.qty;
         rate = res.rate;
       }
 
-      if (addItem(rawName, qty, rate)) {
+      if (addItem(rawName, qty, rate, unitToken)) {
         continue;
       }
     }
