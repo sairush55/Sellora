@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS public.products (
   min_order_quantity INT NOT NULL DEFAULT 1,
   unit TEXT NOT NULL DEFAULT 'Pcs',
   image_url TEXT,
+  batch_number TEXT,
+  expiry_date DATE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
   UNIQUE(shop_id, sku)
@@ -93,7 +95,7 @@ CREATE TABLE IF NOT EXISTS public.sales (
   discount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
   tax NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
   total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-  payment_method TEXT NOT NULL DEFAULT 'cash' CHECK (payment_method IN ('cash', 'upi', 'card', 'other')),
+  payment_method TEXT NOT NULL DEFAULT 'cash' CHECK (payment_method IN ('cash', 'upi', 'card', 'split', 'credit', 'other')),
   customer_name TEXT,
   customer_phone TEXT,
   status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed', 'refunded', 'cancelled')),
@@ -122,7 +124,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   sale_id UUID NOT NULL REFERENCES public.sales(id) ON DELETE CASCADE,
   shop_id UUID NOT NULL REFERENCES public.shops(id) ON DELETE CASCADE,
-  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash', 'upi', 'card', 'other')),
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash', 'upi', 'card', 'split', 'credit', 'other')),
   amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
   reference_id TEXT,
   status TEXT NOT NULL DEFAULT 'completed',
@@ -163,12 +165,14 @@ CREATE TABLE IF NOT EXISTS public.inventory_movements (
   product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
   supplier_id UUID REFERENCES public.suppliers(id) ON DELETE SET NULL,
   movement_type TEXT NOT NULL CHECK (
-    movement_type IN ('RESTOCK', 'MANUAL_ADJUSTMENT', 'SALE', 'DAILY_SUMMARY_SALE', 'DAILY_SUMMARY_ADJUSTMENT')
+    movement_type IN ('RESTOCK', 'MANUAL_ADJUSTMENT', 'SALE', 'RETURN', 'DAILY_SUMMARY_SALE', 'DAILY_SUMMARY_ADJUSTMENT')
   ),
   quantity_change INT NOT NULL,
   stock_before INT NOT NULL,
   stock_after INT NOT NULL,
   cost_per_unit NUMERIC(12, 2),
+  batch_number TEXT,
+  expiry_date DATE,
   notes TEXT,
   movement_date DATE NOT NULL DEFAULT CURRENT_DATE,
   created_at TIMESTAMPTZ DEFAULT NOW()
@@ -217,9 +221,9 @@ BEGIN
     RETURN current_setting('app.current_tenant_id', true)::UUID;
   END IF;
 
-  -- Fallback to Supabase auth user metadata shop_id
-  IF (auth.jwt() -> 'user_metadata' ->> 'shop_id') IS NOT NULL THEN
-    RETURN (auth.jwt() -> 'user_metadata' ->> 'shop_id')::UUID;
+  -- Fallback to server-signed Supabase app_metadata shop_id (never trust client-writable user_metadata for RLS)
+  IF (auth.jwt() -> 'app_metadata' ->> 'shop_id') IS NOT NULL THEN
+    RETURN (auth.jwt() -> 'app_metadata' ->> 'shop_id')::UUID;
   END IF;
 
   -- Fallback to shop owned by current user

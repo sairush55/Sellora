@@ -23,6 +23,8 @@ import {
   Layers,
   Tag,
   Truck,
+  BookOpen,
+  PackagePlus,
 } from "lucide-react";
 
 interface NavItem {
@@ -55,6 +57,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
       items: [
         { label: t.nav.newBillPos, href: "/sales/pos", icon: ReceiptText, badge: t.nav.quickBadge },
         { label: t.nav.salesHistory, href: "/sales/history", icon: History },
+        { label: t.nav.udharLedger, href: "/sales/udhar", icon: BookOpen },
         { label: t.nav.dailySummary, href: "/sales/daily-summary", icon: CalendarCheck },
       ],
     },
@@ -65,6 +68,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
         { label: t.nav.products, href: "/inventory/products", icon: Boxes },
         { label: t.nav.reorders, href: "/inventory/reorders", icon: RotateCw },
         { label: t.nav.stockAlerts, href: "/inventory/stock-alerts", icon: AlertTriangle },
+        { label: t.nav.purchases, href: "/inventory/purchases", icon: PackagePlus },
         { label: t.nav.suppliers, href: "/inventory/suppliers", icon: Truck },
         { label: t.nav.categories, href: "/inventory/categories", icon: Tag },
       ],

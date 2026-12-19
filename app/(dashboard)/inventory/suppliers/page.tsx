@@ -5,7 +5,7 @@ import { useShop } from "@/hooks/useShop";
 import { supplierService } from "@/services/supplierService";
 import { productService } from "@/services/productService";
 import { Supplier, SupplierInput } from "@/types/inventory";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
+import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SupplierModal } from "@/components/inventory/SupplierModal";
@@ -17,11 +17,8 @@ import {
   Trash2,
   Phone,
   Mail,
-  MapPin,
-  Clock,
   CheckCircle2,
   AlertCircle,
-  Boxes,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -112,6 +109,11 @@ export default function SuppliersPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Link href="/inventory/purchases">
+            <Button variant="outline" size="sm" className="text-xs">
+              Purchase Entry
+            </Button>
+          </Link>
           <Link href="/inventory/products">
             <Button variant="outline" size="sm" className="text-xs">
               View Catalog SKUs

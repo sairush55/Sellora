@@ -134,8 +134,16 @@ export const inventoryMovementService = {
       if (sup) supplierName = sup.name;
     }
 
-    // Update product stock
-    productService.updateStock(shopId, product.id, stockAfter);
+    // Update product stock + batch/expiry if supplied
+    if (input.batchNumber || input.expiryDate || input.purchaseCost) {
+      productService.addStockWithBatch(shopId, product.id, qty, {
+        batchNumber: input.batchNumber,
+        expiryDate: input.expiryDate,
+        costPrice: input.purchaseCost ? Number(input.purchaseCost) : undefined,
+      });
+    } else {
+      productService.updateStock(shopId, product.id, stockAfter);
+    }
 
     const movement: InventoryMovement = {
       id: `mov-${shopId}-${Date.now()}`,
@@ -150,6 +158,8 @@ export const inventoryMovementService = {
       supplierId,
       supplierName,
       costPerUnit: input.purchaseCost ? Number(input.purchaseCost) : product.costPrice,
+      batchNumber: input.batchNumber?.trim() || undefined,
+      expiryDate: input.expiryDate?.trim() || undefined,
       notes: input.notes?.trim(),
       date: input.date || new Date().toISOString().split("T")[0],
       createdAt: new Date().toISOString(),

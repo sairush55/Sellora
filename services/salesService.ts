@@ -8,6 +8,7 @@ import {
 } from "@/types/sales";
 import { productService } from "./productService";
 import { inventoryMovementService } from "./inventoryMovementService";
+import { udharService } from "./udharService";
 import { notifyDataRefresh } from "@/hooks/useDataRefresh";
 import { isDemoShop } from "./shopService";
 
@@ -139,7 +140,7 @@ export const salesService = {
     const invoiceNumber = this.generateInvoiceNumber(shopId);
     const now = new Date().toISOString();
     const today = now.split("T")[0];
-    const saleId = `sale-${shopId}-${Date.now()}`;
+    const saleId = `sale-${shopId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     // Calculate totals
     const subtotal = input.cartItems.reduce((sum, item) => sum + item.subtotal, 0);
@@ -170,7 +171,48 @@ export const salesService = {
       }
     }
 
-    const totalAmount = Math.max(0, subtotal - discount + taxAmount);
+    const totalAmount = Math.max(0, Math.round((subtotal - discount + taxAmount) * 100) / 100);
+
+    // 3b. Validate Split Payment (Cash + UPI) & Credit (Udhar)
+    let paymentSplit = input.paymentSplit;
+    let paidAmount = totalAmount;
+    let creditAmount = 0;
+
+    if (input.paymentMethod === "split") {
+      const cashPart = Math.round((Number(input.paymentSplit?.cash) || 0) * 100) / 100;
+      const upiPart = Math.round((Number(input.paymentSplit?.upi) || 0) * 100) / 100;
+      if (cashPart < 0 || upiPart < 0) {
+        return { sale: null, error: "Cash and UPI split amounts cannot be negative." };
+      }
+      if (Math.abs(cashPart + upiPart - totalAmount) > 0.01) {
+        return {
+          sale: null,
+          error: `Split payment Cash + UPI (₹${(cashPart + upiPart).toFixed(2)}) must equal bill total (₹${totalAmount.toFixed(2)}).`,
+        };
+      }
+      paymentSplit = { cash: cashPart, upi: upiPart };
+    } else if (input.paymentMethod === "credit") {
+      const custName = input.customerName?.trim() || "";
+      const custPhone = input.customerPhone?.trim() || "";
+      if (!custName && !custPhone) {
+        return {
+          sale: null,
+          error: "Customer name or phone is required when billing on Udhar (credit).",
+        };
+      }
+      const upfrontPaid = Math.min(
+        totalAmount,
+        Math.max(0, Math.round((Number(input.paidAmount) || 0) * 100) / 100)
+      );
+      paidAmount = upfrontPaid;
+      creditAmount = Math.round((totalAmount - upfrontPaid) * 100) / 100;
+      if (creditAmount <= 0) {
+        return {
+          sale: null,
+          error: "Credit amount must be greater than ₹0 for Udhar billing.",
+        };
+      }
+    }
 
     // 4. Create Sale Items
     const saleItems: SaleItem[] = input.cartItems.map((item, idx) => ({
@@ -193,6 +235,9 @@ export const salesService = {
       shopId,
       paymentMethod: input.paymentMethod,
       amount: totalAmount,
+      splitDetails: paymentSplit,
+      paidAmount,
+      creditAmount,
       status: "completed",
       createdAt: now,
     };
@@ -214,6 +259,9 @@ export const salesService = {
       igst,
       totalAmount,
       paymentMethod: input.paymentMethod,
+      paymentSplit,
+      paidAmount,
+      creditAmount,
       customerName: input.customerName?.trim() ? input.customerName.trim() : undefined,
       customerPhone: input.customerPhone?.trim() || undefined,
       status: "completed",
@@ -224,19 +272,17 @@ export const salesService = {
       payment,
     };
 
-    // 7. Atomic Inventory Deduction & Movement Creation
+    // 7. Atomic Inventory Deduction (FIFO batches if tracked) & Movement Creation
     const existingMovements = inventoryMovementService.getMovements(shopId);
 
     for (const update of productsToUpdate) {
       if (update.product) {
-        // Update product stock in database
-        productService.updateStock(
-          shopId,
-          update.product.id,
-          update.stockAfter
-        );
+        if (update.product.batches && update.product.batches.length > 0) {
+          productService.consumeStockFIFO(shopId, update.product.id, update.requestedQty);
+        } else {
+          productService.updateStock(shopId, update.product.id, update.stockAfter);
+        }
 
-        // Create inventory movement record with movementType: 'SALE'
         const movement = {
           id: `mov-${shopId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
           shopId,
@@ -260,14 +306,97 @@ export const salesService = {
     // Save inventory movements
     inventoryMovementService.saveMovements(shopId, existingMovements);
 
-    // 8. Persist Sale
+    // 8. Persist Sale & Record Udhar Charge if Credit
     const currentSales = this.getSales(shopId);
     currentSales.unshift(newSale);
     this.saveSales(shopId, currentSales);
 
+    if (creditAmount > 0) {
+      udharService.recordCreditCharge(shopId, {
+        customerName: newSale.customerName || newSale.customerPhone || "Customer",
+        customerPhone: newSale.customerPhone,
+        amount: creditAmount,
+        saleId: newSale.id,
+        invoiceNumber: newSale.invoiceNumber,
+        date: today,
+      });
+    }
+
     notifyDataRefresh("sale", { saleId: newSale.id, invoiceNumber: newSale.invoiceNumber });
 
     return { sale: newSale };
+  },
+
+  refundSale(
+    shopId: string,
+    saleId: string,
+    reason?: string
+  ): { sale: Sale | null; error?: string } {
+    const allSales = this.getSales(shopId);
+    const index = allSales.findIndex((s) => s.id === saleId);
+    if (index === -1) {
+      return { sale: null, error: "Invoice not found in this shop." };
+    }
+
+    const target = allSales[index];
+    if (target.status === "refunded") {
+      return { sale: null, error: `Invoice ${target.invoiceNumber} is already refunded.` };
+    }
+    if (target.status === "cancelled") {
+      return { sale: null, error: `Cancelled invoice ${target.invoiceNumber} cannot be refunded.` };
+    }
+
+    const now = new Date().toISOString();
+    const today = now.split("T")[0];
+    const cleanReason = reason?.trim() || "Customer return / refund";
+
+    // Restore stock for each item & record RETURN movements
+    const existingMovements = inventoryMovementService.getMovements(shopId);
+    for (const item of target.items) {
+      const prod = productService.getProductById(shopId, item.productId);
+      if (prod && item.quantity > 0) {
+        const stockBefore = prod.currentStock;
+        const stockAfter = stockBefore + item.quantity;
+        productService.restoreStock(shopId, prod.id, item.quantity);
+
+        existingMovements.unshift({
+          id: `mov-ret-${shopId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          shopId,
+          productId: prod.id,
+          productName: prod.name,
+          sku: prod.sku,
+          movementType: "RETURN",
+          quantityChange: item.quantity,
+          stockBefore,
+          stockAfter,
+          costPerUnit: item.costPrice ?? prod.costPrice,
+          notes: `Refund ${target.invoiceNumber}: ${cleanReason}`,
+          date: today,
+          createdAt: now,
+        });
+      }
+    }
+    inventoryMovementService.saveMovements(shopId, existingMovements);
+
+    const updatedSale: Sale = {
+      ...target,
+      status: "refunded",
+      refundedAt: now,
+      refundReason: cleanReason,
+      payment: target.payment
+        ? { ...target.payment, status: "refunded" }
+        : undefined,
+    };
+
+    allSales[index] = updatedSale;
+    this.saveSales(shopId, allSales);
+
+    if ((target.creditAmount || 0) > 0 || target.paymentMethod === "credit") {
+      udharService.reverseCreditBySaleId(shopId, target.id, cleanReason);
+    }
+
+    notifyDataRefresh("sale", { saleId: updatedSale.id, refunded: true });
+    return { sale: updatedSale };
   },
 
   generateInvoiceNumber(shopId: string): string {

@@ -10,14 +10,13 @@ import { categoryService } from "@/services/categoryService";
 import { salesService } from "@/services/salesService";
 import { Product, Category } from "@/types/inventory";
 import { POSCartItem, PaymentMethod, Sale } from "@/types/sales";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReceiptModal } from "@/components/sales/ReceiptModal";
 import { formatINR } from "@/lib/utils";
 import {
   Search,
-  Receipt,
   Trash2,
   Plus,
   Minus,
@@ -27,10 +26,12 @@ import {
   Wallet,
   Boxes,
   AlertTriangle,
-  CheckCircle2,
   ArrowRight,
   ArrowLeft,
   User,
+  Phone,
+  BookOpen,
+  Split,
   ShoppingBag,
   X,
 } from "lucide-react";
@@ -163,7 +164,10 @@ export default function POSBillingPage() {
   const [taxPercent, setTaxPercent] = useState<number>(5); // 5% default rate when enabled
   const [taxType, setTaxType] = useState<"cgst_sgst" | "igst">("cgst_sgst");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("upi");
+  const [splitCash, setSplitCash] = useState<number>(0);
+  const [creditPaidNow, setCreditPaidNow] = useState<number>(0);
   const [customerName, setCustomerName] = useState<string>("");
+  const [customerPhone, setCustomerPhone] = useState<string>("");
 
   // Transaction processing state
   const [isProcessing, setIsProcessing] = useState(false);
@@ -274,7 +278,10 @@ export default function POSBillingPage() {
   const clearCart = () => {
     setCart([]);
     setDiscountValue(0);
+    setSplitCash(0);
+    setCreditPaidNow(0);
     setCustomerName("");
+    setCustomerPhone("");
     setErrorMessage(null);
     setMobileTab("catalog");
   };
@@ -292,12 +299,20 @@ export default function POSBillingPage() {
       ? Math.round(taxableAmount * (taxPercent / 100) * 100) / 100
       : 0;
   const grandTotal = Math.max(0, taxableAmount + tax);
+  const effectiveSplitCash = Math.min(grandTotal, Math.max(0, Number(splitCash) || 0));
+  const effectiveSplitUpi = Math.max(0, Math.round((grandTotal - effectiveSplitCash) * 100) / 100);
+  const effectiveCreditPaid = Math.min(grandTotal, Math.max(0, Number(creditPaidNow) || 0));
+  const effectiveCreditDue = Math.max(0, Math.round((grandTotal - effectiveCreditPaid) * 100) / 100);
 
   // Execute Sale Transaction
   const handleCompleteSale = () => {
     setErrorMessage(null);
     if (cart.length === 0) {
       setErrorMessage("Cannot checkout with an empty cart. Add at least one item.");
+      return;
+    }
+    if (paymentMethod === "credit" && !customerName.trim() && !customerPhone.trim()) {
+      setErrorMessage("Enter customer name or phone number for Udhar (credit) bill.");
       return;
     }
 
@@ -310,7 +325,13 @@ export default function POSBillingPage() {
       taxRate: applyGst ? taxPercent : 0,
       taxType: applyGst ? taxType : undefined,
       paymentMethod,
+      paymentSplit:
+        paymentMethod === "split"
+          ? { cash: effectiveSplitCash, upi: effectiveSplitUpi }
+          : undefined,
+      paidAmount: paymentMethod === "credit" ? effectiveCreditPaid : undefined,
       customerName: customerName.trim() ? customerName.trim() : undefined,
+      customerPhone: customerPhone.trim() ? customerPhone.trim() : undefined,
     });
     setIsProcessing(false);
 
@@ -582,25 +603,48 @@ export default function POSBillingPage() {
                   <span>{t.pos.customerOptional}</span>
                 </label>
               </div>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder={t.pos.customerOptional}
-                  value={customerName}
-                  maxLength={80}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full h-9 pl-3 pr-8 rounded-lg border border-zinc-200 bg-zinc-50/50 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-all"
-                />
-                {customerName && (
-                  <button
-                    type="button"
-                    onClick={() => setCustomerName("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-0.5 cursor-pointer"
-                    title="Clear customer name"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Name (req. for Udhar)"
+                    value={customerName}
+                    maxLength={80}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="w-full h-9 pl-3 pr-8 rounded-lg border border-zinc-200 bg-zinc-50/50 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-all"
+                  />
+                  {customerName && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomerName("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-0.5 cursor-pointer"
+                      title="Clear customer name"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    placeholder="Phone (WhatsApp / Udhar)"
+                    value={customerPhone}
+                    maxLength={20}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="w-full h-9 pl-8 pr-8 rounded-lg border border-zinc-200 bg-zinc-50/50 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-all"
+                  />
+                  {customerPhone && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomerPhone("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-0.5 cursor-pointer"
+                      title="Clear customer phone"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -877,15 +921,15 @@ export default function POSBillingPage() {
               </div>
 
               {/* Payment Method Pills */}
-              <div className="pt-1">
-                <label className="block text-[10px] uppercase font-bold text-zinc-400 font-mono mb-2 tracking-wider">
+              <div className="pt-1 space-y-2.5">
+                <label className="block text-[10px] uppercase font-bold text-zinc-400 font-mono tracking-wider">
                   {t.pos.paymentMode}
                 </label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("cash")}
-                    className={`py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                    className={`min-h-[44px] py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       paymentMethod === "cash"
                         ? "bg-charcoal-900 text-white border-charcoal-900 shadow-sm"
                         : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
@@ -898,7 +942,7 @@ export default function POSBillingPage() {
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("upi")}
-                    className={`py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                    className={`min-h-[44px] py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       paymentMethod === "upi"
                         ? "bg-charcoal-900 text-white border-charcoal-900 shadow-sm"
                         : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
@@ -910,8 +954,39 @@ export default function POSBillingPage() {
 
                   <button
                     type="button"
+                    onClick={() => {
+                      setPaymentMethod("split");
+                      if (splitCash === 0 && grandTotal > 0) {
+                        setSplitCash(Math.floor(grandTotal / 2));
+                      }
+                    }}
+                    className={`min-h-[44px] py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      paymentMethod === "split"
+                        ? "bg-charcoal-900 text-white border-charcoal-900 shadow-sm"
+                        : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
+                    }`}
+                  >
+                    <Split className="w-3.5 h-3.5" />
+                    <span>{t.pos.splitCashUpi}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("credit")}
+                    className={`min-h-[44px] py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      paymentMethod === "credit"
+                        ? "bg-[#eab308] text-[#1A1A1A] border-[#eab308] shadow-sm font-bold"
+                        : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>{t.pos.udharCredit}</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => setPaymentMethod("card")}
-                    className={`py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                    className={`min-h-[44px] py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       paymentMethod === "card"
                         ? "bg-charcoal-900 text-white border-charcoal-900 shadow-sm"
                         : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
@@ -924,7 +999,7 @@ export default function POSBillingPage() {
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("other")}
-                    className={`py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                    className={`min-h-[44px] py-2 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       paymentMethod === "other"
                         ? "bg-charcoal-900 text-white border-charcoal-900 shadow-sm"
                         : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
@@ -934,6 +1009,73 @@ export default function POSBillingPage() {
                     <span>{t.pos.other}</span>
                   </button>
                 </div>
+
+                {/* Split Cash + UPI Inputs */}
+                {paymentMethod === "split" && (
+                  <div className="p-2.5 rounded-xl bg-white border border-zinc-200 grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">
+                        Cash (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max={grandTotal}
+                        step="0.01"
+                        value={effectiveSplitCash || ""}
+                        placeholder="0"
+                        onChange={(e) => {
+                          const v = Math.min(grandTotal, Math.max(0, parseFloat(e.target.value) || 0));
+                          setSplitCash(v);
+                        }}
+                        className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 font-mono text-xs font-semibold text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono text-zinc-500 mb-1">
+                        UPI (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max={grandTotal}
+                        step="0.01"
+                        value={effectiveSplitUpi || ""}
+                        placeholder="0"
+                        onChange={(e) => {
+                          const u = Math.min(grandTotal, Math.max(0, parseFloat(e.target.value) || 0));
+                          setSplitCash(Math.max(0, Math.round((grandTotal - u) * 100) / 100));
+                        }}
+                        className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 font-mono text-xs font-semibold text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-400"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Udhar Credit Inputs */}
+                {paymentMethod === "credit" && (
+                  <div className="p-2.5 rounded-xl bg-[#FEF9C3]/60 border border-[#FEF08A] space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <label className="text-[#713F12] font-semibold">Paid now (₹):</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max={Math.max(0, grandTotal - 1)}
+                        value={effectiveCreditPaid || ""}
+                        placeholder="0"
+                        onChange={(e) => {
+                          const p = Math.min(grandTotal, Math.max(0, parseFloat(e.target.value) || 0));
+                          setCreditPaidNow(p);
+                        }}
+                        className="w-24 h-8 px-2 text-right font-mono text-xs font-semibold rounded-lg border border-[#eab308] bg-white text-[#1A1A1A]"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-bold text-[#1A1A1A] tabular-nums">
+                      <span>Added to Udhar balance:</span>
+                      <span>{formatINR(effectiveCreditDue)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Complete Sale Button */}

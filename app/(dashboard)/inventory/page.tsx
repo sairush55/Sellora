@@ -25,7 +25,6 @@ import {
   ArrowRight,
   TrendingDown,
   AlertTriangle,
-  RotateCw,
   Plus,
 } from "lucide-react";
 import Link from "next/link";
@@ -489,6 +488,11 @@ export default function InventoryOverviewPage() {
                                 <div className="text-[11px] font-mono text-zinc-400">
                                   {p.sku} • {p.categoryName || "General"}
                                 </div>
+                                {p.expiryDate && (
+                                  <div className="text-[10px] font-medium text-amber-700 mt-0.5">
+                                    Exp: {p.expiryDate}{p.batchNumber ? ` (${p.batchNumber})` : ""}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>

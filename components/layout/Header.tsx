@@ -16,7 +16,6 @@ import {
   Store,
   Menu,
   Plus,
-  CheckCircle2,
   RotateCw,
   Smartphone,
 } from "lucide-react";

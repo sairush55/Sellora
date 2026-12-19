@@ -82,7 +82,7 @@ export const categoryService = {
     }
 
     const newCategory: Category = {
-      id: `cat-${shopId}-${Date.now()}`,
+      id: `cat-${shopId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       shopId,
       name: normalizedName,
       description: input.description?.trim(),

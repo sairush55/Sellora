@@ -6,7 +6,6 @@ import { useShop } from "@/hooks/useShop";
 import { useLanguage } from "@/hooks/useLanguage";
 import { analyticsService } from "@/services/analyticsService";
 import { formatINR } from "@/lib/utils";
-import { TrendingUp, BarChart2 } from "lucide-react";
 
 export function SalesTrendChart() {
   const { shop } = useShop();

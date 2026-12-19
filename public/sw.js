@@ -1,12 +1,14 @@
-const CACHE_VERSION = "sellora-offline-v1";
+const CACHE_VERSION = "sellora-offline-v2";
 
 const PRECACHE_ASSETS = [
   "/",
   "/demo",
   "/dashboard",
   "/sales/pos",
+  "/sales/udhar",
   "/inventory",
   "/inventory/products",
+  "/inventory/purchases",
   "/analytics",
   "/settings",
   "/privacy",

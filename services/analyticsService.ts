@@ -12,10 +12,26 @@ import {
   InventoryAnalyticsData,
   BusinessInsight,
 } from "@/types/analytics";
+import { Sale } from "@/types/sales";
 import { salesService } from "./salesService";
 import { productService } from "./productService";
 import { categoryService } from "./categoryService";
 import { inventoryMovementService } from "./inventoryMovementService";
+
+/**
+ * Product revenue excluding GST (Subtotal - Discount).
+ * Falls back to (totalAmount - tax) for legacy records without explicit subtotal.
+ */
+function getSaleNetRevenue(sale: Sale): number {
+  if (typeof sale.subtotal === "number" && !Number.isNaN(sale.subtotal)) {
+    return Math.max(0, Math.round((sale.subtotal - (sale.discount || 0)) * 100) / 100);
+  }
+  return Math.max(0, Math.round((sale.totalAmount - (sale.tax || 0)) * 100) / 100);
+}
+
+function isActiveCompletedSale(sale: Sale): boolean {
+  return sale.status !== "refunded" && sale.status !== "cancelled";
+}
 
 export const analyticsService = {
   /**
@@ -267,13 +283,15 @@ export const analyticsService = {
     const startMs = new Date(startTime).getTime();
     const endMs = new Date(endTime).getTime();
 
-    // Filter strictly within period
+    // Filter strictly within period and exclude refunded/cancelled sales
     const periodSales = allSales.filter((s) => {
+      if (!isActiveCompletedSale(s)) return false;
       const saleMs = new Date(s.createdAt).getTime();
       return saleMs >= startMs && saleMs <= endMs;
     });
 
     let totalRevenue = 0;
+    let taxCollected = 0;
     let itemsSold = 0;
     let estimatedGrossProfit = 0;
     const soldProductIds = new Set<string>();
@@ -285,7 +303,8 @@ export const analyticsService = {
     }
 
     for (const sale of periodSales) {
-      totalRevenue += sale.totalAmount;
+      totalRevenue += getSaleNetRevenue(sale);
+      taxCollected += sale.tax || 0;
 
       for (const item of sale.items) {
         itemsSold += item.quantity;
@@ -319,7 +338,8 @@ export const analyticsService = {
     const restockUnits = periodRestocks.reduce((sum, m) => sum + Math.max(0, m.quantityChange), 0);
 
     return {
-      totalRevenue,
+      totalRevenue: Math.round(totalRevenue * 100) / 100,
+      taxCollected: Math.round(taxCollected * 100) / 100,
       totalBills,
       itemsSold,
       avgBillValue,
@@ -397,6 +417,7 @@ export const analyticsService = {
     const endMs = new Date(dateRange.endTime).getTime();
 
     const periodSales = allSales.filter((s) => {
+      if (!isActiveCompletedSale(s)) return false;
       const ms = new Date(s.createdAt).getTime();
       return ms >= startMs && ms <= endMs;
     });
@@ -421,7 +442,7 @@ export const analyticsService = {
       for (const s of periodSales) {
         const hourKey = String(new Date(s.createdAt).getHours()).padStart(2, "0");
         if (points[hourKey]) {
-          points[hourKey].revenue += s.totalAmount;
+          points[hourKey].revenue += getSaleNetRevenue(s);
           points[hourKey].bills += 1;
           for (const item of s.items) {
             points[hourKey].units += item.quantity;
@@ -458,7 +479,7 @@ export const analyticsService = {
       for (const s of periodSales) {
         const dateKey = s.saleDate || s.createdAt.split("T")[0];
         if (points[dateKey]) {
-          points[dateKey].revenue += s.totalAmount;
+          points[dateKey].revenue += getSaleNetRevenue(s);
           points[dateKey].bills += 1;
           for (const item of s.items) {
             points[dateKey].units += item.quantity;
@@ -488,7 +509,7 @@ export const analyticsService = {
         const weekNum = Math.min(numWeeks, Math.floor(dayOffset / 7) + 1);
         const key = `W${weekNum}`;
         if (points[key]) {
-          points[key].revenue += s.totalAmount;
+          points[key].revenue += getSaleNetRevenue(s);
           points[key].bills += 1;
           for (const item of s.items) {
             points[key].units += item.quantity;
@@ -526,7 +547,7 @@ export const analyticsService = {
         const d = new Date(s.createdAt);
         const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         if (points[monthKey]) {
-          points[monthKey].revenue += s.totalAmount;
+          points[monthKey].revenue += getSaleNetRevenue(s);
           points[monthKey].bills += 1;
           for (const item of s.items) {
             points[monthKey].units += item.quantity;
@@ -552,6 +573,7 @@ export const analyticsService = {
     const endMs = new Date(endTime).getTime();
 
     const periodSales = allSales.filter((s) => {
+      if (!isActiveCompletedSale(s)) return false;
       const ms = new Date(s.createdAt).getTime();
       return ms >= startMs && ms <= endMs;
     });
@@ -571,7 +593,7 @@ export const analyticsService = {
     for (const s of periodSales) {
       const h = new Date(s.createdAt).getHours();
       if (hours[h]) {
-        hours[h].revenue += s.totalAmount;
+        hours[h].revenue += getSaleNetRevenue(s);
         hours[h].bills += 1;
         for (const item of s.items) {
           hours[h].units += item.quantity;
@@ -601,10 +623,11 @@ export const analyticsService = {
     let totalRevenue = 0;
 
     for (const sale of allSales) {
+      if (!isActiveCompletedSale(sale)) continue;
       const ms = new Date(sale.createdAt).getTime();
       if (ms < startMs || ms > endMs) continue;
 
-      totalRevenue += sale.totalAmount;
+      totalRevenue += getSaleNetRevenue(sale);
 
       for (const item of sale.items) {
         const cat = productCategoryMap[item.productId] || "Groceries";
@@ -664,6 +687,7 @@ export const analyticsService = {
     }
 
     for (const sale of allSales) {
+      if (!isActiveCompletedSale(sale)) continue;
       const ms = new Date(sale.createdAt).getTime();
       if (ms < startMs || ms > endMs) continue;
 

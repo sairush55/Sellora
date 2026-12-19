@@ -32,6 +32,7 @@ export interface DateRange {
 
 export interface SalesKPIs {
   totalRevenue: number;
+  taxCollected: number;
   totalBills: number;
   itemsSold: number;
   avgBillValue: number;

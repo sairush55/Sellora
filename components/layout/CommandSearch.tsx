@@ -20,6 +20,8 @@ import {
   AlertTriangle,
   Truck,
   Tag,
+  BookOpen,
+  PackagePlus,
   X,
   ArrowRight,
 } from "lucide-react";
@@ -42,21 +44,6 @@ interface SearchItem {
   priceText?: string;
 }
 
-const navPages: SearchItem[] = [
-  { id: "p-dash", title: "Dashboard", subtitle: "Shop KPIs, alerts and 7-day sales", href: "/dashboard", kind: "page", icon: LayoutDashboard },
-  { id: "p-pos", title: "New Bill (POS)", subtitle: "Create customer bill and take payment", href: "/sales/pos", kind: "page", icon: ReceiptText },
-  { id: "p-inv", title: "Stock List", subtitle: "Live stock levels and restock", href: "/inventory", kind: "page", icon: Boxes },
-  { id: "p-prod", title: "Products Catalog", subtitle: "Add, edit, or upload PDF invoice", href: "/inventory/products", kind: "page", icon: Boxes },
-  { id: "p-reord", title: "Reorders Queue", subtitle: "Low stock and suggested orders", href: "/inventory/reorders", kind: "page", icon: RotateCw },
-  { id: "p-alerts", title: "Stock Alerts", subtitle: "Items needing attention", href: "/inventory/stock-alerts", kind: "page", icon: AlertTriangle },
-  { id: "p-hist", title: "Sales History", subtitle: "Past bills and receipts", href: "/sales/history", kind: "page", icon: History },
-  { id: "p-daily", title: "Daily Summary", subtitle: "Daily counter sales totals", href: "/sales/daily-summary", kind: "page", icon: CalendarCheck },
-  { id: "p-sup", title: "Suppliers", subtitle: "Supplier list and lead times", href: "/inventory/suppliers", kind: "page", icon: Truck },
-  { id: "p-cat", title: "Categories", subtitle: "Product groups", href: "/inventory/categories", kind: "page", icon: Tag },
-  { id: "p-ana", title: "Analytics", subtitle: "Trends, profit and category breakdown", href: "/analytics", kind: "page", icon: BarChart3 },
-  { id: "p-set", title: "Shop Settings", subtitle: "Shop profile and preferences", href: "/settings", kind: "page", icon: Settings },
-];
-
 export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
   const router = useRouter();
   const { shop } = useShop();
@@ -72,7 +59,9 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
       { id: "p-reord", title: t.nav.reorders, subtitle: t.dashboard.allReorders, href: "/inventory/reorders", kind: "page", icon: RotateCw },
       { id: "p-alerts", title: t.nav.stockAlerts, subtitle: t.dashboard.lowStock, href: "/inventory/stock-alerts", kind: "page", icon: AlertTriangle },
       { id: "p-hist", title: t.nav.salesHistory, subtitle: t.nav.billing, href: "/sales/history", kind: "page", icon: History },
+      { id: "p-udhar", title: t.nav.udharLedger, subtitle: t.nav.billing, href: "/sales/udhar", kind: "page", icon: BookOpen },
       { id: "p-daily", title: t.nav.dailySummary, subtitle: t.nav.billing, href: "/sales/daily-summary", kind: "page", icon: CalendarCheck },
+      { id: "p-purch", title: t.nav.purchases, subtitle: t.nav.stock, href: "/inventory/purchases", kind: "page", icon: PackagePlus },
       { id: "p-sup", title: t.nav.suppliers, subtitle: t.nav.stock, href: "/inventory/suppliers", kind: "page", icon: Truck },
       { id: "p-cat", title: t.nav.categories, subtitle: t.nav.stock, href: "/inventory/categories", kind: "page", icon: Tag },
       { id: "p-ana", title: t.nav.analytics, subtitle: t.nav.reports, href: "/analytics", kind: "page", icon: BarChart3 },
@@ -151,7 +140,7 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
     }
 
     return [...matchedPages.slice(0, 6), ...productItems];
-  }, [isOpen, query, shopId]);
+  }, [isOpen, query, shopId, localizedNavPages]);
 
   useEffect(() => {
     setSelectedIndex(0);

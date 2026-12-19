@@ -70,6 +70,11 @@ export function AnalyticsKpiCards({ kpis, comparison }: AnalyticsKpiCardsProps) 
           <div className="text-2xl sm:text-3xl font-black text-zinc-900 font-mono tracking-tight">
             {formatINR(kpis.totalRevenue)}
           </div>
+          {kpis.taxCollected > 0 && (
+            <p className="text-[11px] font-mono text-zinc-500 mt-1">
+              Excl. GST • Tax collected: {formatINR(kpis.taxCollected)}
+            </p>
+          )}
           <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-zinc-100">
             <div>{renderComparisonBadge(comparison.revenue)}</div>
             <span className="text-[11px] font-mono text-zinc-400">

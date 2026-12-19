@@ -1,8 +1,13 @@
 import { Product } from "./inventory";
 
 export type SaleType = 'TRANSACTION' | 'DAILY_SUMMARY';
-export type PaymentMethod = 'cash' | 'upi' | 'card' | 'other';
+export type PaymentMethod = 'cash' | 'upi' | 'card' | 'other' | 'split' | 'credit';
 export type SaleStatus = 'completed' | 'refunded' | 'cancelled';
+
+export interface PaymentSplit {
+  cash: number;
+  upi: number;
+}
 
 export interface SaleItem {
   id: string;
@@ -23,6 +28,9 @@ export interface Payment {
   shopId: string;
   paymentMethod: PaymentMethod;
   amount: number;
+  splitDetails?: PaymentSplit;
+  paidAmount?: number;
+  creditAmount?: number;
   referenceId?: string;
   status: 'completed' | 'refunded';
   createdAt: string;
@@ -44,9 +52,14 @@ export interface Sale {
   igst?: number;
   totalAmount: number;
   paymentMethod: PaymentMethod;
+  paymentSplit?: PaymentSplit;
+  paidAmount?: number;
+  creditAmount?: number;
   customerName?: string;
   customerPhone?: string;
   status: SaleStatus;
+  refundedAt?: string;
+  refundReason?: string;
   notes?: string;
   saleDate: string;
   createdAt: string;
@@ -69,6 +82,8 @@ export interface ProcessSaleInput {
   applyGst?: boolean;
   taxType?: 'cgst_sgst' | 'igst';
   paymentMethod: PaymentMethod;
+  paymentSplit?: PaymentSplit;
+  paidAmount?: number; // Used for partial Udhar payments
   customerName?: string;
   customerPhone?: string;
   notes?: string;
@@ -100,20 +115,9 @@ export interface DailySalesSummary {
 
 export interface DailySummaryInput {
   date: string;
-  items: Array<{
+  items: {
     productId: string;
     quantitySold: number;
-  }>;
+  }[];
   notes?: string;
-}
-
-export interface DailySummaryStat {
-  date: string;
-  totalRevenue: number;
-  billCount: number;
-  avgTicketSize: number;
-  cashAmount: number;
-  upiAmount: number;
-  cardAmount: number;
-  otherAmount: number;
 }

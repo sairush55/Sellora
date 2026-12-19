@@ -2,10 +2,10 @@
 
 import React, { useRef } from "react";
 import { Sale } from "@/types/sales";
+import { ShopProfile } from "@/types/shop";
 import { useShop } from "@/hooks/useShop";
-import { Card } from "@/components/ui/Card";
+import { useLanguage } from "@/hooks/useLanguage";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { formatINR } from "@/lib/utils";
 import {
   X,
@@ -13,13 +13,8 @@ import {
   Download,
   Receipt,
   PlusCircle,
-  CheckCircle2,
-  Store,
-  Phone,
-  Calendar,
-  CreditCard,
-  Banknote,
-  QrCode,
+  MessageCircle,
+  RotateCcw,
 } from "lucide-react";
 
 interface ReceiptModalProps {
@@ -27,6 +22,78 @@ interface ReceiptModalProps {
   onClose: () => void;
   sale: Sale | null;
   onNewBill?: () => void;
+  onRefundClick?: (sale: Sale) => void;
+}
+
+export function formatSalePaymentLabel(sale: Sale): string {
+  if (sale.paymentMethod === "split" && sale.paymentSplit) {
+    return `SPLIT (CASH ${formatINR(sale.paymentSplit.cash)} + UPI ${formatINR(sale.paymentSplit.upi)})`;
+  }
+  if (sale.paymentMethod === "credit") {
+    const due = sale.creditAmount ?? sale.totalAmount;
+    const paid = sale.paidAmount ?? 0;
+    return paid > 0
+      ? `UDHAR (Paid ${formatINR(paid)} • Due ${formatINR(due)})`
+      : `UDHAR / CREDIT (${formatINR(due)} due)`;
+  }
+  return sale.paymentMethod.toUpperCase();
+}
+
+export function buildWhatsAppBillMessage(sale: Sale, shop: Partial<ShopProfile>): string {
+  const lines: string[] = [
+    `*${(shop.name || "SELLORA SHOP").trim()}*`,
+    `Bill: ${sale.invoiceNumber}`,
+    `Date: ${new Date(sale.createdAt).toLocaleString("en-IN")}`,
+  ];
+
+  if (sale.customerName && sale.customerName !== "Walk-in Customer") {
+    lines.push(`Customer: ${sale.customerName}`);
+  }
+
+  lines.push("----------------");
+  for (const item of sale.items) {
+    lines.push(`${item.productName} x${item.quantity} = ₹${item.subtotal.toFixed(2)}`);
+  }
+  lines.push("----------------");
+  lines.push(`Subtotal: ₹${sale.subtotal.toFixed(2)}`);
+  if (sale.discount > 0) {
+    lines.push(`Discount: -₹${sale.discount.toFixed(2)}`);
+  }
+  if (sale.tax > 0) {
+    if (sale.taxType === "cgst_sgst") {
+      const halfRate = ((sale.taxRate || 5) / 2).toFixed(1);
+      const cgst = sale.cgst ?? sale.tax / 2;
+      const sgst = sale.sgst ?? sale.tax - cgst;
+      lines.push(`CGST @ ${halfRate}%: ₹${cgst.toFixed(2)}`);
+      lines.push(`SGST @ ${halfRate}%: ₹${sgst.toFixed(2)}`);
+    } else if (sale.taxType === "igst") {
+      lines.push(`IGST @ ${(sale.taxRate || 5).toFixed(1)}%: ₹${sale.tax.toFixed(2)}`);
+    } else {
+      lines.push(`GST: ₹${sale.tax.toFixed(2)}`);
+    }
+  }
+  lines.push(`*Total: ₹${sale.totalAmount.toFixed(2)}*`);
+  lines.push(`Payment: ${formatSalePaymentLabel(sale)}`);
+  if (sale.status === "refunded") {
+    lines.push(`Status: REFUNDED`);
+  }
+  lines.push("Thank you for shopping with us!");
+  return lines.join("\n");
+}
+
+export function buildWhatsAppBillUrl(sale: Sale, shop: Partial<ShopProfile>): string {
+  const message = buildWhatsAppBillMessage(sale, shop);
+  const digits = (sale.customerPhone || "").replace(/\D+/g, "");
+  const formattedPhone =
+    digits.length === 10
+      ? `91${digits}`
+      : digits.length >= 11
+      ? digits
+      : "";
+  const encoded = encodeURIComponent(message);
+  return formattedPhone
+    ? `https://wa.me/${formattedPhone}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
 }
 
 export function ReceiptModal({
@@ -34,8 +101,10 @@ export function ReceiptModal({
   onClose,
   sale,
   onNewBill,
+  onRefundClick,
 }: ReceiptModalProps) {
   const { shop } = useShop();
+  const { t } = useLanguage();
   const receiptRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen || !sale) return null;
@@ -46,18 +115,24 @@ export function ReceiptModal({
     }
   };
 
+  const handleWhatsAppShare = () => {
+    if (typeof window === "undefined") return;
+    const url = buildWhatsAppBillUrl(sale, shop);
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const handleDownloadTextInvoice = () => {
     const lines = [
       "==================================================",
       `           ${(shop.name || "SELLORA RETAIL").toUpperCase()}`,
-      `         Retail Intelligence Terminal`,
       "==================================================",
       `Invoice #:   ${sale.invoiceNumber}`,
       `Date/Time:   ${new Date(sale.createdAt).toLocaleString("en-IN")}`,
       ...(sale.customerName && sale.customerName.trim() && sale.customerName !== "Walk-in Customer"
         ? [`Customer:    ${sale.customerName.trim()}`]
         : []),
-      `Type:        ${sale.saleType}`,
+      ...(sale.customerPhone ? [`Phone:       ${sale.customerPhone}`] : []),
+      `Status:      ${sale.status.toUpperCase()}`,
       "--------------------------------------------------",
       "Item                      Qty    Rate     Amount",
       "--------------------------------------------------",
@@ -83,11 +158,11 @@ export function ReceiptModal({
         : []),
       "--------------------------------------------------",
       `GRAND TOTAL:                            ₹${sale.totalAmount.toFixed(2)}`,
-      `Payment Method:                         ${sale.paymentMethod.toUpperCase()}`,
+      `Payment:     ${formatSalePaymentLabel(sale)}`,
       "==================================================",
       "           Thank You! Visit Again.",
-      `   ${shop.address || "Main Street, Market Yard"}`,
-      `            Phone: ${shop.phone || "+91 98200 12345"}`,
+      `   ${shop.address || ""}`,
+      `            Phone: ${shop.phone || ""}`,
       "==================================================",
     ].filter(Boolean);
 
@@ -102,38 +177,46 @@ export function ReceiptModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="max-w-md w-full my-8 bg-white rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden animate-in fade-in duration-150">
+      <div className="max-w-md w-full my-8 bg-white rounded-2xl shadow-2xl border border-[#ECECE6] overflow-hidden animate-in fade-in duration-150">
         {/* Top Control Bar (Hidden in Print) */}
-        <div className="print:hidden flex items-center justify-between px-5 py-3.5 bg-zinc-900 text-white">
+        <div className="print:hidden flex items-center justify-between px-5 py-3.5 bg-[#1A1A1A] text-white">
           <div className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-brand-400" />
+            <Receipt strokeWidth={1.5} className="w-4 h-4 text-[#eab308]" />
             <span className="text-xs font-bold font-mono tracking-tight">
               Receipt: {sale.invoiceNumber}
             </span>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-zinc-400 hover:text-white rounded-md transition-colors"
+            aria-label="Close receipt"
+            className="p-1 text-zinc-400 hover:text-white rounded-md transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Receipt Body (Formatted for Screen & Thermal Print) */}
-        <div ref={receiptRef} className="p-6 bg-white text-zinc-900 space-y-4 font-sans text-xs">
+        <div ref={receiptRef} className="p-6 bg-white text-[#1A1A1A] space-y-4 font-sans text-xs">
+          {sale.status === "refunded" && (
+            <div className="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-[#B91C1C] text-center font-bold">
+              REFUNDED INVOICE {sale.refundReason ? `• ${sale.refundReason}` : ""}
+            </div>
+          )}
+
           {/* Shop Header */}
           <div className="text-center space-y-1 pb-4 border-b border-dashed border-zinc-300">
-            <h2 className="text-base font-extrabold tracking-tight text-charcoal-950 uppercase">
-              {shop.name || "Ravi Stores"}
+            <h2 className="text-base font-extrabold tracking-tight uppercase">
+              {shop.name || "Your Shop"}
             </h2>
             {shop.ownerName && (
               <p className="text-[11px] font-semibold text-zinc-700">
-                Proprietor / Merchant: {shop.ownerName}
+                Proprietor: {shop.ownerName}
               </p>
             )}
-            <p className="text-[11px] text-zinc-500">{shop.address || "Malleshwaram, Bengaluru, KA"}</p>
+            {shop.address && <p className="text-[11px] text-zinc-500">{shop.address}</p>}
             <p className="text-[11px] text-zinc-500 font-mono">
-              Phone: {shop.phone || "+91 98450 67890"} {shop.gstin ? `• GSTIN: ${shop.gstin}` : ""}
+              {shop.phone ? `Phone: ${shop.phone}` : ""} {shop.gstin ? `• GSTIN: ${shop.gstin}` : ""}
             </p>
           </div>
 
@@ -144,29 +227,33 @@ export function ReceiptModal({
               <span className="font-bold text-zinc-900">{sale.invoiceNumber}</span>
             </div>
             <div className="text-right">
-              <span className="text-zinc-400 block text-[10px]">DATE & TIME</span>
+              <span className="text-zinc-400 block text-[10px]">DATE &amp; TIME</span>
               <span className="text-zinc-800">
                 {new Date(sale.createdAt).toLocaleDateString("en-IN")}{" "}
                 {new Date(sale.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
             </div>
-            {sale.customerName && sale.customerName.trim() && sale.customerName !== "Walk-in Customer" ? (
-              <>
-                <div>
-                  <span className="text-zinc-400 block text-[10px]">CUSTOMER</span>
-                  <span className="font-semibold text-zinc-900">{sale.customerName}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-zinc-400 block text-[10px]">TENDER METHOD</span>
-                  <span className="font-bold uppercase text-brand-700">{sale.paymentMethod}</span>
-                </div>
-              </>
-            ) : (
-              <div className="col-span-2 text-right">
-                <span className="text-zinc-400 block text-[10px]">TENDER METHOD</span>
-                <span className="font-bold uppercase text-brand-700">{sale.paymentMethod}</span>
+            {sale.customerName && sale.customerName.trim() && sale.customerName !== "Walk-in Customer" && (
+              <div>
+                <span className="text-zinc-400 block text-[10px]">CUSTOMER</span>
+                <span className="font-semibold text-zinc-900">
+                  {sale.customerName}
+                  {sale.customerPhone ? ` (${sale.customerPhone})` : ""}
+                </span>
               </div>
             )}
+            <div
+              className={
+                sale.customerName && sale.customerName.trim() && sale.customerName !== "Walk-in Customer"
+                  ? "text-right"
+                  : "col-span-2 text-right"
+              }
+            >
+              <span className="text-zinc-400 block text-[10px]">PAYMENT</span>
+              <span className="font-bold uppercase text-[#713F12]">
+                {formatSalePaymentLabel(sale)}
+              </span>
+            </div>
           </div>
 
           {/* Line Items Table */}
@@ -204,7 +291,7 @@ export function ReceiptModal({
             </div>
 
             {sale.discount > 0 && (
-              <div className="flex justify-between text-emerald-600">
+              <div className="flex justify-between text-[#16A34A]">
                 <span>Discount:</span>
                 <span className="font-mono font-semibold">-{formatINR(sale.discount)}</span>
               </div>
@@ -237,31 +324,49 @@ export function ReceiptModal({
               </>
             )}
 
-            <div className="flex justify-between text-sm font-extrabold text-charcoal-950 pt-2 border-t border-zinc-200">
+            <div className="flex justify-between text-sm font-extrabold text-[#1A1A1A] pt-2 border-t border-zinc-200 tabular-nums">
               <span>TOTAL AMOUNT:</span>
-              <span className="font-mono text-base text-brand-700">{formatINR(sale.totalAmount)}</span>
+              <span className="font-mono text-base text-[#1A1A1A]">{formatINR(sale.totalAmount)}</span>
             </div>
           </div>
 
-          {/* Footer Note */}
           <div className="text-center pt-4 border-t border-dashed border-zinc-200 text-[10px] text-zinc-400 font-mono space-y-0.5">
             <p>Thank you for shopping with us!</p>
-            <p>Goods once sold can be exchanged within 7 days with invoice.</p>
-            <p className="text-[9px] text-zinc-300 pt-1">SELLORA Terminal • Live Inventory Synced</p>
+            <p className="text-[9px] text-zinc-300 pt-1">SELLORA</p>
           </div>
         </div>
 
         {/* Bottom Actions (Hidden in Print) */}
-        <div className="print:hidden p-4 bg-zinc-50 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handlePrint} className="text-xs gap-1.5">
-              <Printer className="w-3.5 h-3.5" />
-              Print
+        <div className="print:hidden p-4 bg-[#FAFAF7] border-t border-[#ECECE6] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handlePrint}>
+              <Printer strokeWidth={1.5} className="w-3.5 h-3.5" />
+              <span>Print</span>
             </Button>
-            <Button variant="outline" size="sm" onClick={handleDownloadTextInvoice} className="text-xs gap-1.5">
-              <Download className="w-3.5 h-3.5" />
-              Download
+            <Button variant="outline" size="sm" onClick={handleDownloadTextInvoice}>
+              <Download strokeWidth={1.5} className="w-3.5 h-3.5" />
+              <span>Download</span>
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleWhatsAppShare}
+              className="border-[#BBF7D0] bg-[#DCFCE7]/50 text-[#15803D] hover:bg-[#DCFCE7]"
+            >
+              <MessageCircle strokeWidth={1.5} className="w-3.5 h-3.5" />
+              <span>{t.pos.whatsappShare}</span>
+            </Button>
+            {onRefundClick && sale.status === "completed" && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onRefundClick(sale)}
+                className="border-[#FECACA] text-[#B91C1C] hover:bg-[#FEE2E2]/60"
+              >
+                <RotateCcw strokeWidth={1.5} className="w-3.5 h-3.5" />
+                <span>{t.pos.refundAction}</span>
+              </Button>
+            )}
           </div>
 
           {onNewBill && (
@@ -272,10 +377,9 @@ export function ReceiptModal({
                 onClose();
                 onNewBill();
               }}
-              className="text-xs font-semibold gap-1.5"
             >
-              <PlusCircle className="w-3.5 h-3.5" />
-              New Bill
+              <PlusCircle strokeWidth={1.5} className="w-3.5 h-3.5" />
+              <span>{t.common.newBill}</span>
             </Button>
           )}
         </div>

@@ -1,17 +1,19 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useShop } from "@/hooks/useShop";
 import { useLanguage } from "@/hooks/useLanguage";
-import { productService, ProductFilterOptions } from "@/services/productService";
+import { productService } from "@/services/productService";
 import { categoryService } from "@/services/categoryService";
 import { supplierService } from "@/services/supplierService";
 import { Product, ProductInput, Category, Supplier } from "@/types/inventory";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
+import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ProductModal } from "@/components/inventory/ProductModal";
 import { InvoiceUploadModal } from "@/components/inventory/InvoiceUploadModal";
+import { StockImportModal } from "@/components/inventory/StockImportModal";
+import { BarcodePrintModal } from "@/components/inventory/BarcodePrintModal";
 import { formatINR } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
@@ -21,8 +23,6 @@ import {
   Edit2,
   Trash2,
   ArrowUpDown,
-  Filter,
-  Download,
   AlertCircle,
   CheckCircle2,
   LayoutGrid,
@@ -30,6 +30,8 @@ import {
   ArrowRight,
   Truck,
   FileText,
+  FileSpreadsheet,
+  Barcode,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -72,6 +74,9 @@ export default function ProductsPage() {
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isBarcodeModalOpen, setIsBarcodeModalOpen] = useState(false);
+  const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [feedback, setFeedback] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -167,6 +172,28 @@ export default function ProductsPage() {
               Suppliers ({suppliers.length})
             </Button>
           </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsImportModalOpen(true)}
+            className="text-xs font-semibold gap-1.5"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
+            Import CSV / Excel
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={products.length === 0}
+            onClick={() => {
+              setBarcodeProduct(null);
+              setIsBarcodeModalOpen(true);
+            }}
+            className="text-xs font-semibold gap-1.5"
+          >
+            <Barcode className="w-3.5 h-3.5 text-[#1A1A1A]" />
+            Barcodes
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -485,7 +512,7 @@ export default function ProductsPage() {
                       </div>
                     </div>
 
-                    {/* Supplier info (if present) */}
+                    {/* Supplier & Batch/Expiry info */}
                     {p.supplierName && (
                       <div className="text-[11px] text-zinc-500 truncate flex items-center gap-1.5 pt-0.5">
                         <Truck className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
@@ -494,6 +521,13 @@ export default function ProductsPage() {
                         <span className="shrink-0 font-mono text-[10px] text-zinc-400">
                           {p.supplierLeadTime}d lead
                         </span>
+                      </div>
+                    )}
+                    {(p.batchNumber || p.expiryDate) && (
+                      <div className="text-[10px] font-mono text-[#713F12] bg-[#FEF9C3]/70 px-2 py-0.5 rounded-md truncate">
+                        {p.batchNumber ? `Batch: ${p.batchNumber}` : ""}
+                        {p.batchNumber && p.expiryDate ? " • " : ""}
+                        {p.expiryDate ? `Exp: ${p.expiryDate}` : ""}
                       </div>
                     )}
                   </div>
@@ -509,6 +543,17 @@ export default function ProductsPage() {
                     </Link>
 
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBarcodeProduct(p);
+                          setIsBarcodeModalOpen(true);
+                        }}
+                        title="Print barcode label"
+                        className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors cursor-pointer"
+                      >
+                        <Barcode className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -678,6 +723,17 @@ export default function ProductsPage() {
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
+                              type="button"
+                              onClick={() => {
+                                setBarcodeProduct(p);
+                                setIsBarcodeModalOpen(true);
+                              }}
+                              title="Print barcode label"
+                              className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors cursor-pointer"
+                            >
+                              <Barcode className="w-3.5 h-3.5" />
+                            </button>
+                            <button
                               onClick={() => {
                                 setEditingProduct(p);
                                 setIsModalOpen(true);
@@ -733,6 +789,31 @@ export default function ProductsPage() {
             message: `Invoice processed successfully! Updated stock for ${res.updatedCount} existing SKU(s) and added ${res.createdCount} new product(s).`,
           });
         }}
+      />
+
+      {/* CSV / Excel Paste Stock Import Modal */}
+      <StockImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        shopId={shopId}
+        onImportDone={(summary) => {
+          loadData();
+          setFeedback({
+            type: "success",
+            message: `Stock import complete: created ${summary.created} new item(s) and updated ${summary.updated} item(s).`,
+          });
+        }}
+      />
+
+      {/* Code-128 Barcode Label Print Modal */}
+      <BarcodePrintModal
+        isOpen={isBarcodeModalOpen}
+        onClose={() => {
+          setIsBarcodeModalOpen(false);
+          setBarcodeProduct(null);
+        }}
+        products={products}
+        preselectedProduct={barcodeProduct}
       />
 
       {/* Delete Confirmation Modal */}

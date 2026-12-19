@@ -1,4 +1,4 @@
-import { Product, ProductInput, StockHealthStatus } from "@/types/inventory";
+import { Product, ProductBatch, ProductInput, StockHealthStatus } from "@/types/inventory";
 import { categoryService } from "./categoryService";
 import { supplierService } from "./supplierService";
 import { notifyDataRefresh } from "@/hooks/useDataRefresh";
@@ -6,6 +6,30 @@ import { isDemoShop } from "./shopService";
 
 
 const PRODUCTS_STORAGE_PREFIX = "sellora_products_";
+
+function sortBatchesFIFO(batches: ProductBatch[]): ProductBatch[] {
+  return [...batches]
+    .filter((b) => b.quantity > 0)
+    .sort((a, b) => {
+      if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate);
+      if (a.expiryDate) return -1;
+      if (b.expiryDate) return 1;
+      return new Date(a.receivedAt).getTime() - new Date(b.receivedAt).getTime();
+    });
+}
+
+function syncProductBatchFields(product: Product): Product {
+  if (!product.batches || product.batches.length === 0) return product;
+  const active = sortBatchesFIFO(product.batches);
+  const nearestWithExpiry = active.find((b) => Boolean(b.expiryDate));
+  const primary = nearestWithExpiry || active[0];
+  return {
+    ...product,
+    batches: active,
+    batchNumber: primary?.batchNumber ?? product.batchNumber,
+    expiryDate: primary?.expiryDate ?? undefined,
+  };
+}
 
 export function calculateProductStatus(currentStock: number, minStock: number): StockHealthStatus {
   if (currentStock <= 0) return "out_of_stock";
@@ -1250,9 +1274,26 @@ export const productService = {
     const openingStock = Number(input.openingStock) || 0;
     const currentStock = input.currentStock !== undefined ? Number(input.currentStock) : openingStock;
     const minStock = Number(input.minStock) || 10;
+    const nowIso = new Date().toISOString();
+    const cleanBatchNo = input.batchNumber?.trim() || undefined;
+    const cleanExpiry = input.expiryDate?.trim() || undefined;
 
-    const newProduct: Product = {
-      id: `prod-${shopId}-${Date.now()}`,
+    let initialBatches = input.batches;
+    if ((!initialBatches || initialBatches.length === 0) && (cleanBatchNo || cleanExpiry) && currentStock > 0) {
+      initialBatches = [
+        {
+          id: `bat-${shopId}-${Date.now()}`,
+          batchNumber: cleanBatchNo || "BATCH-1",
+          expiryDate: cleanExpiry,
+          quantity: currentStock,
+          costPrice: Number(input.costPrice) || 0,
+          receivedAt: nowIso,
+        },
+      ];
+    }
+
+    const rawProduct: Product = {
+      id: `prod-${shopId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       shopId,
       name: input.name.trim(),
       sku,
@@ -1268,12 +1309,16 @@ export const productService = {
       supplierLeadTime: Number(input.supplierLeadTime) || 2,
       minOrderQuantity: Number(input.minOrderQuantity) || 1,
       unit: input.unit || "Pcs",
+      batchNumber: cleanBatchNo,
+      expiryDate: cleanExpiry,
+      batches: initialBatches,
       imageUrl: input.imageUrl?.trim(),
       status: calculateProductStatus(currentStock, minStock),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
+    const newProduct = syncProductBatchFields(rawProduct);
     products.push(newProduct);
     this.saveProducts(shopId, products);
     notifyDataRefresh("product_updated", { productId: newProduct.id });
@@ -1353,6 +1398,220 @@ export const productService = {
     this.saveProducts(shopId, products);
     notifyDataRefresh("product_updated", { productId: id, newStock });
     return products[index];
+  },
+
+  addStockWithBatch(
+    shopId: string,
+    id: string,
+    addedQty: number,
+    options?: { batchNumber?: string; expiryDate?: string; costPrice?: number }
+  ): Product | null {
+    const products = this.getProducts(shopId);
+    const index = products.findIndex((p) => p.id === id);
+    if (index === -1) return null;
+
+    const prod = products[index];
+    const cleanAdded = Math.max(0, Number(addedQty) || 0);
+    const newStock = prod.currentStock + cleanAdded;
+    const nowIso = new Date().toISOString();
+
+    let updatedBatches = prod.batches ? [...prod.batches] : [];
+    const batchNo = options?.batchNumber?.trim();
+    const expDate = options?.expiryDate?.trim();
+
+    if ((batchNo || expDate) && cleanAdded > 0) {
+      const existingBatchIdx = updatedBatches.findIndex(
+        (b) =>
+          (batchNo ? b.batchNumber.toLowerCase() === batchNo.toLowerCase() : false) &&
+          (b.expiryDate || "") === (expDate || "")
+      );
+      if (existingBatchIdx !== -1) {
+        updatedBatches[existingBatchIdx] = {
+          ...updatedBatches[existingBatchIdx],
+          quantity: updatedBatches[existingBatchIdx].quantity + cleanAdded,
+          costPrice: options?.costPrice ?? updatedBatches[existingBatchIdx].costPrice,
+        };
+      } else {
+        updatedBatches.push({
+          id: `bat-${shopId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          batchNumber: batchNo || `B-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}`,
+          expiryDate: expDate || undefined,
+          quantity: cleanAdded,
+          costPrice: options?.costPrice ?? prod.costPrice,
+          receivedAt: nowIso,
+        });
+      }
+    }
+
+    const updated: Product = syncProductBatchFields({
+      ...prod,
+      currentStock: newStock,
+      costPrice: options?.costPrice && options.costPrice > 0 ? options.costPrice : prod.costPrice,
+      batchNumber: batchNo || prod.batchNumber,
+      expiryDate: expDate || prod.expiryDate,
+      batches: updatedBatches.length > 0 ? updatedBatches : prod.batches,
+      status: calculateProductStatus(newStock, prod.minStock),
+      updatedAt: nowIso,
+    });
+
+    products[index] = updated;
+    this.saveProducts(shopId, products);
+    notifyDataRefresh("product_updated", { productId: id, newStock });
+    return updated;
+  },
+
+  consumeStockFIFO(shopId: string, id: string, soldQty: number): Product | null {
+    const products = this.getProducts(shopId);
+    const index = products.findIndex((p) => p.id === id);
+    if (index === -1) return null;
+
+    const prod = products[index];
+    const qtyToDeduct = Math.max(0, Number(soldQty) || 0);
+    const newStock = Math.max(0, prod.currentStock - qtyToDeduct);
+
+    let updatedBatches = prod.batches ? sortBatchesFIFO(prod.batches) : undefined;
+    if (updatedBatches && updatedBatches.length > 0 && qtyToDeduct > 0) {
+      let remaining = qtyToDeduct;
+      updatedBatches = updatedBatches
+        .map((batch) => {
+          if (remaining <= 0) return batch;
+          const take = Math.min(batch.quantity, remaining);
+          remaining -= take;
+          return { ...batch, quantity: batch.quantity - take };
+        })
+        .filter((b) => b.quantity > 0);
+    }
+
+    const updated = syncProductBatchFields({
+      ...prod,
+      currentStock: newStock,
+      batches: updatedBatches,
+      status: calculateProductStatus(newStock, prod.minStock),
+      updatedAt: new Date().toISOString(),
+    });
+
+    products[index] = updated;
+    this.saveProducts(shopId, products);
+    notifyDataRefresh("product_updated", { productId: id, newStock });
+    return updated;
+  },
+
+  restoreStock(shopId: string, id: string, returnedQty: number): Product | null {
+    const products = this.getProducts(shopId);
+    const index = products.findIndex((p) => p.id === id);
+    if (index === -1) return null;
+
+    const prod = products[index];
+    const qtyToAdd = Math.max(0, Number(returnedQty) || 0);
+    const newStock = prod.currentStock + qtyToAdd;
+
+    let updatedBatches = prod.batches ? [...prod.batches] : undefined;
+    if (updatedBatches && qtyToAdd > 0) {
+      if (updatedBatches.length > 0) {
+        updatedBatches[0] = {
+          ...updatedBatches[0],
+          quantity: updatedBatches[0].quantity + qtyToAdd,
+        };
+      } else if (prod.batchNumber || prod.expiryDate) {
+        updatedBatches.push({
+          id: `bat-ret-${shopId}-${Date.now()}`,
+          batchNumber: prod.batchNumber || "RETURN",
+          expiryDate: prod.expiryDate,
+          quantity: qtyToAdd,
+          costPrice: prod.costPrice,
+          receivedAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    const updated = syncProductBatchFields({
+      ...prod,
+      currentStock: newStock,
+      batches: updatedBatches,
+      status: calculateProductStatus(newStock, prod.minStock),
+      updatedAt: new Date().toISOString(),
+    });
+
+    products[index] = updated;
+    this.saveProducts(shopId, products);
+    notifyDataRefresh("product_updated", { productId: id, newStock });
+    return updated;
+  },
+
+  getExpiryAlerts(
+    shopId: string,
+    withinDays = 30
+  ): Array<{
+    productId: string;
+    productName: string;
+    sku: string;
+    unit: string;
+    batchNumber?: string;
+    expiryDate: string;
+    quantity: number;
+    daysLeft: number;
+    severity: "expired" | "expiring_soon";
+  }> {
+    const products = this.getProducts(shopId);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const alerts: Array<{
+      productId: string;
+      productName: string;
+      sku: string;
+      unit: string;
+      batchNumber?: string;
+      expiryDate: string;
+      quantity: number;
+      daysLeft: number;
+      severity: "expired" | "expiring_soon";
+    }> = [];
+
+    for (const p of products) {
+      if (p.currentStock <= 0) continue;
+      const batchesWithExpiry = (p.batches || []).filter(
+        (b) => b.quantity > 0 && Boolean(b.expiryDate)
+      );
+
+      if (batchesWithExpiry.length > 0) {
+        for (const b of batchesWithExpiry) {
+          if (!b.expiryDate) continue;
+          const exp = new Date(`${b.expiryDate}T00:00:00`);
+          const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+          if (daysLeft <= withinDays) {
+            alerts.push({
+              productId: p.id,
+              productName: p.name,
+              sku: p.sku,
+              unit: p.unit,
+              batchNumber: b.batchNumber,
+              expiryDate: b.expiryDate,
+              quantity: b.quantity,
+              daysLeft,
+              severity: daysLeft < 0 ? "expired" : "expiring_soon",
+            });
+          }
+        }
+      } else if (p.expiryDate) {
+        const exp = new Date(`${p.expiryDate}T00:00:00`);
+        const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+        if (daysLeft <= withinDays) {
+          alerts.push({
+            productId: p.id,
+            productName: p.name,
+            sku: p.sku,
+            unit: p.unit,
+            batchNumber: p.batchNumber,
+            expiryDate: p.expiryDate,
+            quantity: p.currentStock,
+            daysLeft,
+            severity: daysLeft < 0 ? "expired" : "expiring_soon",
+          });
+        }
+      }
+    }
+
+    return alerts.sort((a, b) => a.daysLeft - b.daysLeft);
   },
 
   saveProducts(shopId: string, products: Product[]): void {

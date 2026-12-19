@@ -180,7 +180,7 @@ export const supplierService = {
     }
 
     const newSupplier: Supplier = {
-      id: `sup-${shopId}-${Date.now()}`,
+      id: `sup-${shopId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       shopId,
       name: normalizedName,
       phone: input.phone.trim(),

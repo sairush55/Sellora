@@ -88,6 +88,8 @@ export function ProductModal({
     supplierLeadTime: 2,
     minOrderQuantity: 1,
     unit: "Pcs",
+    batchNumber: "",
+    expiryDate: "",
     imageUrl: "",
     sourceUrl: "",
   });
@@ -118,6 +120,8 @@ export function ProductModal({
         supplierLeadTime: initialProduct.supplierLeadTime,
         minOrderQuantity: initialProduct.minOrderQuantity,
         unit: initialProduct.unit,
+        batchNumber: initialProduct.batchNumber || "",
+        expiryDate: initialProduct.expiryDate || "",
         imageUrl: initialProduct.imageUrl || "",
         sourceUrl: initialProduct.sourceUrl || "",
       });
@@ -135,6 +139,8 @@ export function ProductModal({
         supplierLeadTime: 2,
         minOrderQuantity: 1,
         unit: "Pcs",
+        batchNumber: "",
+        expiryDate: "",
         imageUrl: "",
         sourceUrl: "",
       });
@@ -247,6 +253,8 @@ export function ProductModal({
       ...formData,
       categoryId: resolvedCategoryId,
       currentStock: initialProduct ? formData.currentStock : formData.openingStock,
+      batchNumber: formData.batchNumber?.trim() || undefined,
+      expiryDate: formData.expiryDate?.trim() || undefined,
       sourceUrl: formData.sourceUrl?.trim() || undefined,
       imageUrl: formData.imageUrl?.trim() || undefined,
     });
@@ -475,6 +483,24 @@ export function ProductModal({
               value={formData.supplierLeadTime}
               onChange={(e) => setFormData({ ...formData, supplierLeadTime: parseInt(e.target.value) || 1 })}
               helperText="Days to receive stock after ordering"
+            />
+          </div>
+
+          {/* Row 5b: Optional Batch & Expiry Tracking */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Batch / Lot Number (Optional)"
+              placeholder="e.g. BATCH-DEC26"
+              value={formData.batchNumber || ""}
+              onChange={(e) => setFormData({ ...formData, batchNumber: e.target.value })}
+              helperText="Optional batch ID for FIFO tracking"
+            />
+            <Input
+              label="Expiry Date (Optional)"
+              type="date"
+              value={formData.expiryDate || ""}
+              onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
+              helperText="Leave blank for non-perishable items"
             />
           </div>
 

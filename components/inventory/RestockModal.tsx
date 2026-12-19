@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { formatINR } from "@/lib/utils";
 import {
   X,
@@ -14,10 +13,7 @@ import {
   Sliders,
   IndianRupee,
   Calendar,
-  Truck,
   ArrowRight,
-  CheckCircle2,
-  AlertTriangle,
 } from "lucide-react";
 
 interface RestockModalProps {
@@ -53,6 +49,8 @@ export function RestockModal({
     new Date().toISOString().split("T")[0]
   );
   const [purchaseCost, setPurchaseCost] = useState<number>(0);
+  const [batchNumber, setBatchNumber] = useState<string>("");
+  const [expiryDate, setExpiryDate] = useState<string>("");
   const [restockNotes, setRestockNotes] = useState<string>("");
 
   // Adjustment Form Fields
@@ -110,6 +108,8 @@ export function RestockModal({
       supplierId: restockSupplierId,
       date: restockDate,
       purchaseCost: Number(purchaseCost) || activeProduct.costPrice,
+      batchNumber: batchNumber.trim() || undefined,
+      expiryDate: expiryDate.trim() || undefined,
       notes: restockNotes,
     });
 
@@ -301,6 +301,21 @@ export function RestockModal({
                   value={purchaseCost}
                   onChange={(e) => setPurchaseCost(parseFloat(e.target.value) || 0)}
                   helperText={`Default Cost: ${formatINR(activeProduct.costPrice)}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Batch Number (Optional)"
+                  placeholder="e.g. LOT-2026-01"
+                  value={batchNumber}
+                  onChange={(e) => setBatchNumber(e.target.value)}
+                />
+                <Input
+                  label="Expiry Date (Optional)"
+                  type="date"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
                 />
               </div>
 
