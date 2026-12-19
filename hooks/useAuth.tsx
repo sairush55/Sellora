@@ -23,30 +23,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
+    let active = true;
     const currentUser = authService.getCurrentUser();
-    setUser(currentUser);
-    setIsLoading(false);
+    if (currentUser) {
+      setUser(currentUser);
+      setIsLoading(false);
+    } else {
+      authService.restoreSession().then((restored) => {
+        if (!active) return;
+        setUser(restored);
+        setIsLoading(false);
+      });
+    }
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     const { user, error } = await authService.signIn(email, password);
-    setIsLoading(false);
     if (error) {
+      setIsLoading(false);
       return { success: false, error: error.message };
     }
     setUser(user);
+    setIsLoading(false);
     return { success: true };
   };
 
   const signup = async (email: string, password: string, name: string) => {
     setIsLoading(true);
     const { user, error } = await authService.signUp(email, password, name);
-    setIsLoading(false);
     if (error) {
+      setIsLoading(false);
       return { success: false, error: error.message };
     }
     setUser(user);
+    setIsLoading(false);
     return { success: true };
   };
 

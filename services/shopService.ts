@@ -120,6 +120,38 @@ export const shopService = {
     return this.getShop();
   },
 
+  ensureTenantProfile(input: {
+    id: string;
+    name?: string;
+    ownerName?: string;
+    email?: string;
+  }): ShopProfile {
+    const allShops = this.getAllShops();
+    const existing = allShops.find((s) => s.id === input.id);
+    if (existing) return existing;
+
+    const created: ShopProfile = {
+      id: input.id,
+      name: input.name?.trim() || `${input.ownerName || "Merchant"}'s Store`,
+      ownerName: input.ownerName?.trim() || "Merchant",
+      businessType: "supermarket",
+      phone: "+91 98000 00000",
+      email: input.email?.trim() || "",
+      currency: "INR",
+      currencySymbol: "₹",
+      timezone: "Asia/Kolkata",
+      createdAt: new Date().toISOString(),
+      onboardingCompleted: true,
+      onboardingStep: 4,
+    };
+
+    allShops.push(created);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(LOCAL_STORAGE_SHOPS_REGISTRY_KEY, JSON.stringify(allShops));
+    }
+    return created;
+  },
+
   /**
    * Switches the active tenant context with complete data refresh.
    */
@@ -146,9 +178,9 @@ export const shopService = {
   /**
    * Creates a new isolated merchant tenant.
    */
-  createShop(input: ShopSetupInput): ShopProfile {
+  createShop(input: ShopSetupInput, customId?: string): ShopProfile {
     const allShops = this.getAllShops();
-    const newShopId = `shop-${Date.now()}`;
+    const newShopId = customId || `shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     const newShop: ShopProfile = {
       id: newShopId,
