@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import dynamic from "next/dynamic";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ShopProvider } from "@/hooks/useShop";
@@ -15,9 +15,9 @@ const InstallAppPrompt = dynamic(() =>
   import("@/components/pwa/InstallAppPrompt").then((mod) => mod.InstallAppPrompt)
 );
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-inter",
   display: "swap",
 });
