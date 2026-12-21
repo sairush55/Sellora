@@ -10,6 +10,7 @@ import { formatINR } from "@/lib/utils";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/Table";
 import { useToast } from "../ui/Toast";
 import { ArrowRight, Check, ShoppingBag, CheckCircle2 } from "lucide-react";
 
@@ -43,7 +44,7 @@ export function RecommendedOrdersTable() {
 
   return (
     <Card className="w-full">
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 gap-3 border-b border-[#ECECE6]">
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 gap-3 border-b border-[#E2E8F0]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>{t.dashboard.needsAttention}</CardTitle>
@@ -66,10 +67,10 @@ export function RecommendedOrdersTable() {
         <div className="flex items-center gap-3 shrink-0">
           {actionableOrders.length > 0 && (
             <div className="text-right hidden sm:block">
-              <span className="text-[11px] uppercase tracking-wider text-[#5F6368] block">
+              <span className="text-[11px] uppercase tracking-wider text-[#475569] block">
                 Est. Restock Cost
               </span>
-              <span className="text-sm font-semibold text-[#1A1A1A] tabular-nums">
+              <span className="text-sm font-semibold text-[#0F172A] tabular-nums">
                 {formatINR(totalReorderValue)}
               </span>
             </div>
@@ -106,99 +107,97 @@ export function RecommendedOrdersTable() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#FAFAF7] border-b border-[#ECECE6] text-[12px] uppercase font-semibold tracking-wider text-[#5F6368]">
-                <tr>
-                  <th className="py-3 px-4">Item &amp; Supplier</th>
-                  <th className="py-3 px-3 text-center">Stock / Min</th>
-                  <th className="py-3 px-3 text-center">Suggested Order</th>
-                  <th className="py-3 px-4 text-right">Est. Cost</th>
-                  <th className="py-3 px-3 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECECE6]">
-                {displayOrders.map((order) => {
-                  const isOrdered = orderedIds.includes(order.productId);
-                  const isOut = order.stockStatus === "OUT_OF_STOCK" || order.currentStock <= 0;
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Item &amp; Supplier</TableHead>
+                <TableHead className="text-center">Stock / Min</TableHead>
+                <TableHead className="text-center">Suggested Order</TableHead>
+                <TableHead className="text-right">Est. Cost</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {displayOrders.map((order) => {
+                const isOrdered = orderedIds.includes(order.productId);
+                const isOut = order.stockStatus === "OUT_OF_STOCK" || order.currentStock <= 0;
 
-                  return (
-                    <tr key={order.productId} className="hover:bg-[#FAFAF7]/80 transition-colors">
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#1A1A1A] truncate max-w-[230px]">
-                          {order.productName}
-                        </div>
-                        <div className="text-xs text-[#5F6368] truncate max-w-[230px]">
-                          {order.sku} • {order.supplierName || "Local supplier"}
-                        </div>
-                      </td>
+                return (
+                  <TableRow key={order.productId}>
+                    <TableCell>
+                      <div className="font-semibold text-[#0F172A] truncate max-w-[230px]">
+                        {order.productName}
+                      </div>
+                      <div className="text-xs text-[#475569] truncate max-w-[230px]">
+                        {order.sku} • {order.supplierName || "Local supplier"}
+                      </div>
+                    </TableCell>
 
-                      <td className="py-3.5 px-3 text-center tabular-nums">
-                        <span className={`font-bold ${isOut ? "text-[#DC2626]" : "text-[#EA580C]"}`}>
-                          {order.currentStock}
+                    <TableCell className="text-center tabular-nums">
+                      <span className={`font-bold ${isOut ? "text-[#DC2626]" : "text-[#EA580C]"}`}>
+                        {order.currentStock}
+                      </span>
+                      <span className="text-[#475569]"> / {order.reorderPoint}</span>
+                    </TableCell>
+
+                    <TableCell className="text-center tabular-nums">
+                      {order.recommendedQuantity > 0 ? (
+                        <span className="font-semibold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1 rounded-full text-xs">
+                          +{order.recommendedQuantity} {order.unit}
                         </span>
-                        <span className="text-[#5F6368]"> / {order.reorderPoint}</span>
-                      </td>
+                      ) : (
+                        <span className="text-[#475569] text-xs">—</span>
+                      )}
+                    </TableCell>
 
-                      <td className="py-3.5 px-3 text-center tabular-nums">
-                        {order.recommendedQuantity > 0 ? (
-                          <span className="font-semibold text-[#713F12] bg-[#FEF9C3] px-2.5 py-1 rounded-full text-xs">
-                            +{order.recommendedQuantity} {order.unit}
-                          </span>
+                    <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
+                      {formatINR(order.estimatedCost)}
+                    </TableCell>
+
+                    <TableCell className="text-center">
+                      <Badge variant={isOut ? "critical" : "warning"} dot>
+                        {isOut ? "Out" : order.priority === "ORDER_NOW" ? "Low (Urgent)" : "Low"}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <Button
+                        variant={isOrdered ? "outline" : "primary"}
+                        size="sm"
+                        disabled={isOrdered || order.recommendedQuantity === 0}
+                        onClick={() =>
+                          handleOrder(
+                            order.productId,
+                            order.productName,
+                            order.recommendedQuantity,
+                            order.unit
+                          )
+                        }
+                        className={
+                          isOrdered
+                            ? "text-[#15803D] border-[#DCFCE7] bg-[#DCFCE7]/60"
+                            : ""
+                        }
+                      >
+                        {isOrdered ? (
+                          <>
+                            <Check strokeWidth={1.5} className="w-4 h-4" />
+                            <span>{t.dashboard.drafted}</span>
+                          </>
                         ) : (
-                          <span className="text-[#5F6368] text-xs">—</span>
+                          <>
+                            <ShoppingBag strokeWidth={1.5} className="w-4 h-4" />
+                            <span>{t.dashboard.draftOrder}</span>
+                          </>
                         )}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right font-semibold text-[#1A1A1A] tabular-nums">
-                        {formatINR(order.estimatedCost)}
-                      </td>
-
-                      <td className="py-3.5 px-3 text-center">
-                        <Badge variant={isOut ? "critical" : "warning"} dot>
-                          {isOut ? "Out" : order.priority === "ORDER_NOW" ? "Low (Urgent)" : "Low"}
-                        </Badge>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right">
-                        <Button
-                          variant={isOrdered ? "outline" : "primary"}
-                          size="sm"
-                          disabled={isOrdered || order.recommendedQuantity === 0}
-                          onClick={() =>
-                            handleOrder(
-                              order.productId,
-                              order.productName,
-                              order.recommendedQuantity,
-                              order.unit
-                            )
-                          }
-                          className={
-                            isOrdered
-                              ? "text-[#15803D] border-[#DCFCE7] bg-[#DCFCE7]/60"
-                              : ""
-                          }
-                        >
-                          {isOrdered ? (
-                            <>
-                              <Check strokeWidth={1.5} className="w-4 h-4" />
-                              <span>{t.dashboard.drafted}</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag strokeWidth={1.5} className="w-4 h-4" />
-                              <span>{t.dashboard.draftOrder}</span>
-                            </>
-                          )}
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
       </CardContent>
     </Card>

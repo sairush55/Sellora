@@ -53,17 +53,17 @@ export function AIStockAssistant({ shopId }: AIStockAssistantProps) {
   };
 
   return (
-    <div className="bg-gradient-to-br from-charcoal-900 via-charcoal-950 to-charcoal-900 text-white rounded-2xl p-4 sm:p-6 shadow-md border border-charcoal-800">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center border border-brand-500/30">
-            <TrendingUp className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              SELLORA Stock Advisor
-              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+      <div className="bg-gradient-to-br from-[#0F172A] via-[#0F172A] to-[#1E293B] text-white rounded-2xl p-4 sm:p-6 shadow-md border border-[#334155]">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#2563EB]/20 text-[#93C5FD] flex items-center justify-center border border-[#3B82F6]/30">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                SELLORA Stock Advisor
+                <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#2563EB]/20 text-[#BFDBFE] border border-[#3B82F6]/30">
                 Live Inventory Intelligence
               </span>
             </h2>
@@ -92,7 +92,7 @@ export function AIStockAssistant({ shopId }: AIStockAssistantProps) {
               disabled={isLoading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 hover:text-white border border-white/10 transition-all cursor-pointer disabled:opacity-50"
             >
-              <Icon className="w-3.5 h-3.5 text-brand-400" />
+              <Icon className="w-3.5 h-3.5 text-[#60A5FA]" />
               {q.label}
             </button>
           );
@@ -106,7 +106,7 @@ export function AIStockAssistant({ shopId }: AIStockAssistantProps) {
           value={customQuery}
           onChange={(e) => setCustomQuery(e.target.value)}
           placeholder="Ask a specific inventory question, e.g. 'Why is Atta prioritized?' or 'What is my procurement total?'"
-          className="flex-1 h-9 px-3.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-brand-400 focus:bg-white/10 transition-colors"
+          className="flex-1 h-9 px-3.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-[#3B82F6] focus:bg-white/10 transition-colors"
         />
         <Button
           type="submit"
@@ -128,7 +128,7 @@ export function AIStockAssistant({ shopId }: AIStockAssistantProps) {
       {activeAnswer && (
         <div className="mt-4 p-4 rounded-xl bg-white/5 border border-white/10 text-xs leading-relaxed animate-in fade-in duration-200">
           <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-white/10">
-            <span className="font-semibold text-brand-300 flex items-center gap-1.5">
+            <span className="font-semibold text-[#93C5FD] flex items-center gap-1.5">
               <HelpCircle className="w-3.5 h-3.5" />
               Q: {activeAnswer.query}
             </span>
@@ -161,7 +161,7 @@ export function AIStockAssistant({ shopId }: AIStockAssistantProps) {
               <span>•</span>
               <span>
                 Critical SKUs:{" "}
-                <strong className="text-amber-400">
+                <strong className="text-orange-400">
                   {activeAnswer.groundedMetrics.criticalSkus.length}
                 </strong>
               </span>

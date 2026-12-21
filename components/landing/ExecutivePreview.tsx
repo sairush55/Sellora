@@ -20,9 +20,9 @@ export function ExecutivePreview() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-brand-700/20 bg-brand-50 mb-3">
-            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-brand-600" />
-            <span className="font-mono text-xs uppercase tracking-[0.15em] text-brand-900 font-semibold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] mb-3">
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            <span className="font-mono text-xs uppercase tracking-[0.15em] text-[#1D4ED8] font-semibold">
               App Preview
             </span>
           </div>
@@ -50,8 +50,8 @@ export function ExecutivePreview() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="w-2 h-2 rounded-full bg-brand-600" />
-              <span className="font-mono text-xs text-brand-900 font-bold tracking-wider uppercase">
+              <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              <span className="font-mono text-xs text-[#1D4ED8] font-bold tracking-wider uppercase">
                 Live Store View
               </span>
             </div>
@@ -73,7 +73,7 @@ export function ExecutivePreview() {
                 <p className="text-2xl font-bold font-mono text-charcoal-950 mt-1.5">
                   {formatINR(48920)}
                 </p>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-900 bg-brand-100 px-2 py-0.5 rounded-md mt-2">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md mt-2">
                   <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" /> +14.2% vs yesterday
                 </span>
               </div>
@@ -146,7 +146,7 @@ export function ExecutivePreview() {
                     <span className="font-mono text-[11px] text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded">
                       Sample data
                     </span>
-                    <span className="font-mono text-xs font-semibold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+                    <span className="font-mono text-xs font-semibold text-[#C2410C] bg-[#FFEDD5] px-2.5 py-0.5 rounded-full border border-[#FED7AA]">
                       2 Urgent
                     </span>
                   </div>
@@ -162,7 +162,7 @@ export function ExecutivePreview() {
                         Stock: 4 bags • Safety: 15
                       </p>
                     </div>
-                    <span className="font-mono text-xs font-bold text-brand-900 bg-brand-100 px-3 py-1 rounded-md border border-brand-300">
+                    <span className="font-mono text-xs font-bold text-[#1D4ED8] bg-[#EFF6FF] px-3 py-1 rounded-md border border-[#BFDBFE]">
                       Reorder: +25 bags
                     </span>
                   </div>
@@ -174,7 +174,7 @@ export function ExecutivePreview() {
                         Stock: 6 pkts • Safety: 24
                       </p>
                     </div>
-                    <span className="font-mono text-xs font-bold text-brand-900 bg-brand-100 px-3 py-1 rounded-md border border-brand-300">
+                    <span className="font-mono text-xs font-bold text-[#1D4ED8] bg-[#EFF6FF] px-3 py-1 rounded-md border border-[#BFDBFE]">
                       Reorder: +50 pkts
                     </span>
                   </div>
@@ -182,10 +182,10 @@ export function ExecutivePreview() {
               </div>
 
               {/* Slow-Moving Stock Card */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-charcoal-950 text-white flex flex-col justify-between shadow-2xs">
+              <div className="p-5 sm:p-6 rounded-2xl bg-[#0F172A] text-white flex flex-col justify-between shadow-2xs">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2 font-mono text-xs text-brand-300 font-semibold">
+                    <div className="flex items-center gap-2 font-mono text-xs text-[#93C5FD] font-semibold">
                       <Lightbulb className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>SLOW-MOVING STOCK TIP</span>
                     </div>
@@ -208,7 +208,7 @@ export function ExecutivePreview() {
                     type="button"
                     onClick={() => loginDemo()}
                     aria-label="Open slow stock tip in demo store"
-                    className="min-h-[44px] px-2 text-sm font-semibold text-brand-300 hover:text-brand-200 inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-2 text-sm font-semibold text-[#93C5FD] hover:text-[#BFDBFE] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>Open in Demo</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -221,14 +221,14 @@ export function ExecutivePreview() {
           {/* Interactive Footer Bar */}
           <div className="p-4 sm:px-6 bg-white border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-sm sm:text-base text-zinc-700 font-medium text-center sm:text-left">
-              <ShieldCheck className="w-5 h-5 text-brand-700 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="w-5 h-5 text-[#2563EB] shrink-0" aria-hidden="true" />
               <span>Try all billing, stock, and report screens with sample shop data.</span>
             </div>
             <button
               type="button"
               onClick={() => loginDemo()}
               aria-label="Open Demo Store without login"
-              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-charcoal-950 hover:bg-charcoal-800 transition-colors cursor-pointer shadow-xs shrink-0"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] transition-colors cursor-pointer shadow-xs shrink-0"
             >
               <span>Open Demo Store</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -237,14 +237,14 @@ export function ExecutivePreview() {
         </div>
 
         {/* 2. Signature Final CTA Block */}
-        <div className="relative rounded-3xl bg-gradient-to-br from-charcoal-950 via-charcoal-900 to-charcoal-950 text-white p-6 sm:p-12 lg:p-16 overflow-hidden shadow-2xl">
+        <div className="relative rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#0F172A] to-[#1E293B] text-white p-6 sm:p-12 lg:p-16 overflow-hidden shadow-2xl">
           <div aria-hidden="true" className="absolute inset-0 bg-dot-pattern-dark pointer-events-none opacity-60" />
           <div aria-hidden="true" className="absolute top-0 right-0 w-80 h-80 glow-accent blur-[120px] opacity-40 pointer-events-none" />
 
           <div className="relative z-10 max-w-2xl mx-auto text-center space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-brand-400/30 bg-brand-500/10">
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-brand-400" />
-              <span className="font-mono text-xs uppercase tracking-[0.15em] text-brand-300 font-semibold">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#3B82F6]/30 bg-[#2563EB]/15">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#60A5FA]" />
+              <span className="font-mono text-xs uppercase tracking-[0.15em] text-[#93C5FD] font-semibold">
                 Start Today
               </span>
             </div>
@@ -262,7 +262,7 @@ export function ExecutivePreview() {
                 type="button"
                 onClick={() => loginDemo()}
                 aria-label="Try Demo Store without login"
-                className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-extrabold text-charcoal-950 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-105 hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer"
+                className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-base font-extrabold text-white bg-[#2563EB] hover:bg-[#1D4ED8] hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer"
               >
                 <Store className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Try Demo Store</span>

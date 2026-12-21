@@ -169,12 +169,12 @@ export default function PurchasesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#ECECE6]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#E2E8F0]">
         <div>
-          <h1 className="text-2xl font-bold text-[#1A1A1A] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
             Purchase Entry &amp; Supplier Bills
           </h1>
-          <p className="text-sm text-[#5F6368] mt-0.5">
+          <p className="text-sm text-[#475569] mt-0.5">
             Record stock coming in from suppliers, update purchase cost &amp; batches, and track payable balances
           </p>
         </div>
@@ -201,23 +201,23 @@ export default function PurchasesPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
             Purchase Bills
           </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#1A1A1A] tabular-nums">
+          <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
             {purchases.length}
           </p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
             Total Purchased
           </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#1A1A1A] tabular-nums">
+          <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
             {formatINR(totalSpent)}
           </p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
             Payable to Suppliers
           </p>
           <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#C2410C] tabular-nums">
@@ -263,7 +263,7 @@ export default function PurchasesPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAFAF7] border-b border-[#ECECE6] text-[11px] uppercase font-semibold tracking-wider text-[#5F6368]">
+                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] uppercase font-semibold tracking-wider text-[#475569]">
                   <tr>
                     <th className="py-3 px-4">PO # / Bill</th>
                     <th className="py-3 px-4">Supplier</th>
@@ -275,27 +275,27 @@ export default function PurchasesPage() {
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#ECECE6]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {purchases.map((po) => (
-                    <tr key={po.id} className="hover:bg-[#FAFAF7]">
+                    <tr key={po.id} className="hover:bg-[#F8FAFC]">
                       <td className="py-3.5 px-4">
-                        <div className="font-mono font-bold text-[#1A1A1A]">{po.purchaseNumber}</div>
+                        <div className="font-mono font-bold text-[#0F172A]">{po.purchaseNumber}</div>
                         {po.supplierBillNumber && (
-                          <div className="text-[11px] text-[#5F6368]">
+                          <div className="text-[11px] text-[#475569]">
                             Bill: {po.supplierBillNumber}
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 font-medium text-[#1A1A1A]">
+                      <td className="py-3.5 px-4 font-medium text-[#0F172A]">
                         {po.supplierName}
                       </td>
-                      <td className="py-3.5 px-3 text-center font-mono text-[#5F6368]">
+                      <td className="py-3.5 px-3 text-center font-mono text-[#475569]">
                         {po.purchaseDate}
                       </td>
-                      <td className="py-3.5 px-3 text-center font-mono text-[#5F6368]">
+                      <td className="py-3.5 px-3 text-center font-mono text-[#475569]">
                         {po.items.length} items
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-[#1A1A1A] tabular-nums">
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-[#0F172A] tabular-nums">
                         {formatINR(po.totalAmount)}
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums">
@@ -335,7 +335,7 @@ export default function PurchasesPage() {
                             <span>Pay Due</span>
                           </Button>
                         ) : (
-                          <span className="text-[11px] text-[#5F6368]">Settled</span>
+                          <span className="text-[11px] text-[#475569]">Settled</span>
                         )}
                       </td>
                     </tr>
@@ -356,13 +356,13 @@ export default function PurchasesPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 overflow-y-auto"
         >
           <Card className="max-w-3xl w-full my-8 overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECECE6] bg-[#FAFAF7]">
-              <h2 className="text-base font-bold text-[#1A1A1A]">New Supplier Purchase Entry</h2>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+              <h2 className="text-base font-bold text-[#0F172A]">New Supplier Purchase Entry</h2>
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
                 aria-label="Close modal"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5F6368] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#475569] cursor-pointer"
               >
                 <X strokeWidth={1.5} className="w-5 h-5" />
               </button>
@@ -371,7 +371,7 @@ export default function PurchasesPage() {
             <form onSubmit={handleSubmitPurchase} className="p-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Supplier</label>
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">Supplier</label>
                   <select
                     value={supplierId}
                     onChange={(e) => {
@@ -380,7 +380,7 @@ export default function PurchasesPage() {
                       const sup = suppliers.find((s) => s.id === id);
                       if (sup) setSupplierName(sup.name);
                     }}
-                    className="w-full h-11 px-3 rounded-xl border border-[#ECECE6] bg-[#FAFAF7] text-sm"
+                    className="w-full h-11 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm"
                   >
                     <option value="">-- Direct / Custom Supplier --</option>
                     {suppliers.map((s) => (
@@ -391,7 +391,7 @@ export default function PurchasesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Supplier Name
                   </label>
                   <input
@@ -400,11 +400,11 @@ export default function PurchasesPage() {
                     onChange={(e) => setSupplierName(e.target.value)}
                     placeholder="Supplier name"
                     required
-                    className="w-full h-11 px-3 rounded-xl border border-[#ECECE6] bg-[#FAFAF7] text-sm"
+                    className="w-full h-11 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Supplier Bill # &amp; Date
                   </label>
                   <div className="flex gap-2">
@@ -413,14 +413,14 @@ export default function PurchasesPage() {
                       value={supplierBillNo}
                       onChange={(e) => setSupplierBillNo(e.target.value)}
                       placeholder="INV-101"
-                      className="w-1/2 h-11 px-2.5 rounded-xl border border-[#ECECE6] bg-[#FAFAF7] text-xs"
+                      className="w-1/2 h-11 px-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs"
                     />
                     <input
                       type="date"
                       value={purchaseDate}
                       onChange={(e) => setPurchaseDate(e.target.value)}
                       required
-                      className="w-1/2 h-11 px-2 rounded-xl border border-[#ECECE6] bg-[#FAFAF7] text-xs"
+                      className="w-1/2 h-11 px-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs"
                     />
                   </div>
                 </div>
@@ -429,7 +429,7 @@ export default function PurchasesPage() {
               {/* Line Items */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#5F6368]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
                     Purchased Items
                   </span>
                   <Button type="button" variant="outline" size="sm" onClick={handleAddLine}>
@@ -442,10 +442,10 @@ export default function PurchasesPage() {
                   {lines.map((line, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl border border-[#ECECE6] bg-[#FAFAF7]/70 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end"
+                      className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end"
                     >
                       <div className="sm:col-span-4">
-                        <label className="block text-[10px] text-[#5F6368] mb-1">Product</label>
+                        <label className="block text-[10px] text-[#475569] mb-1">Product</label>
                         <select
                           value={line.productId}
                           onChange={(e) => {
@@ -459,7 +459,7 @@ export default function PurchasesPage() {
                               )
                             );
                           }}
-                          className="w-full h-9 px-2 rounded-lg border border-[#ECECE6] bg-white text-xs"
+                          className="w-full h-9 px-2 rounded-lg border border-[#E2E8F0] bg-white text-xs"
                         >
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -470,7 +470,7 @@ export default function PurchasesPage() {
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label className="block text-[10px] text-[#5F6368] mb-1">Qty</label>
+                        <label className="block text-[10px] text-[#475569] mb-1">Qty</label>
                         <input
                           type="number"
                           min="1"
@@ -484,12 +484,12 @@ export default function PurchasesPage() {
                               )
                             )
                           }
-                          className="w-full h-9 px-2 rounded-lg border border-[#ECECE6] bg-white text-xs font-mono"
+                          className="w-full h-9 px-2 rounded-lg border border-[#E2E8F0] bg-white text-xs font-mono"
                         />
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label className="block text-[10px] text-[#5F6368] mb-1">Cost/Unit (₹)</label>
+                        <label className="block text-[10px] text-[#475569] mb-1">Cost/Unit (₹)</label>
                         <input
                           type="number"
                           step="0.01"
@@ -504,12 +504,12 @@ export default function PurchasesPage() {
                               )
                             )
                           }
-                          className="w-full h-9 px-2 rounded-lg border border-[#ECECE6] bg-white text-xs font-mono"
+                          className="w-full h-9 px-2 rounded-lg border border-[#E2E8F0] bg-white text-xs font-mono"
                         />
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label className="block text-[10px] text-[#5F6368] mb-1">Batch (Opt)</label>
+                        <label className="block text-[10px] text-[#475569] mb-1">Batch (Opt)</label>
                         <input
                           type="text"
                           placeholder="B-01"
@@ -521,13 +521,13 @@ export default function PurchasesPage() {
                               )
                             )
                           }
-                          className="w-full h-9 px-2 rounded-lg border border-[#ECECE6] bg-white text-xs font-mono"
+                          className="w-full h-9 px-2 rounded-lg border border-[#E2E8F0] bg-white text-xs font-mono"
                         />
                       </div>
 
                       <div className="sm:col-span-2 flex items-center gap-1">
                         <div className="flex-1">
-                          <label className="block text-[10px] text-[#5F6368] mb-1">Expiry</label>
+                          <label className="block text-[10px] text-[#475569] mb-1">Expiry</label>
                           <input
                             type="date"
                             value={line.expiryDate}
@@ -538,7 +538,7 @@ export default function PurchasesPage() {
                                 )
                               )
                             }
-                            className="w-full h-9 px-1.5 rounded-lg border border-[#ECECE6] bg-white text-[11px]"
+                            className="w-full h-9 px-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[11px]"
                           />
                         </div>
                         {lines.length > 1 && (
@@ -548,7 +548,7 @@ export default function PurchasesPage() {
                               setLines((prev) => prev.filter((_, i) => i !== idx))
                             }
                             aria-label="Remove row"
-                            className="p-2 text-[#5F6368] hover:text-[#DC2626] cursor-pointer"
+                            className="p-2 text-[#475569] hover:text-[#DC2626] cursor-pointer"
                           >
                             <Trash2 strokeWidth={1.5} className="w-4 h-4" />
                           </button>
@@ -560,15 +560,15 @@ export default function PurchasesPage() {
               </div>
 
               {/* Payment Summary */}
-              <div className="p-4 rounded-xl bg-[#FAFAF7] border border-[#ECECE6] grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
                 <div>
-                  <span className="text-xs text-[#5F6368] block">Total Bill Amount</span>
-                  <span className="text-lg font-bold text-[#1A1A1A] tabular-nums">
+                  <span className="text-xs text-[#475569] block">Total Bill Amount</span>
+                  <span className="text-lg font-bold text-[#0F172A] tabular-nums">
                     {formatINR(draftTotal)}
                   </span>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Payment Mode
                   </label>
                   <select
@@ -580,7 +580,7 @@ export default function PurchasesPage() {
                         setPaidAmount(draftTotal);
                       }
                     }}
-                    className="w-full h-10 px-3 rounded-xl border border-[#ECECE6] bg-white text-xs font-semibold"
+                    className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold"
                   >
                     <option value="cash">Cash (Paid in full / part)</option>
                     <option value="upi">UPI</option>
@@ -589,7 +589,7 @@ export default function PurchasesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Paid Now (₹)
                   </label>
                   <input
@@ -599,7 +599,7 @@ export default function PurchasesPage() {
                     max={draftTotal}
                     value={paidAmount}
                     onChange={(e) => setPaidAmount(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 rounded-xl border border-[#ECECE6] bg-white text-sm font-mono font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] bg-white text-sm font-mono font-bold"
                   />
                 </div>
               </div>
@@ -627,12 +627,12 @@ export default function PurchasesPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
         >
           <Card className="max-w-md w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#1A1A1A]">
+            <h2 className="text-lg font-bold text-[#0F172A]">
               Pay Balance for {payTarget.purchaseNumber}
             </h2>
             <form onSubmit={handleRecordSupplierPay} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Amount Paid to {payTarget.supplierName} (₹)
                 </label>
                 <input
@@ -643,7 +643,7 @@ export default function PurchasesPage() {
                   value={payBalanceAmt || ""}
                   onChange={(e) => setPayBalanceAmt(parseFloat(e.target.value) || 0)}
                   required
-                  className="w-full h-11 px-3 rounded-xl border border-[#ECECE6] bg-[#FAFAF7] font-mono text-sm font-bold"
+                  className="w-full h-11 px-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] font-mono text-sm font-bold"
                 />
               </div>
               <div className="flex justify-end gap-2">

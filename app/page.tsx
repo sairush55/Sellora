@@ -19,7 +19,7 @@ const LandingFooter = dynamic(() =>
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-[#FAFAF7] relative">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#F8FAFC] relative">
       <LandingNavbar />
       <HeroSection />
       <HowItWorks />

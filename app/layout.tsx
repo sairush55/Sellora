@@ -1,23 +1,29 @@
 import type { Metadata, Viewport } from "next";
+import dynamic from "next/dynamic";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ShopProvider } from "@/hooks/useShop";
-import { SplashScreen } from "@/components/branding/SplashScreen";
-import { InstallAppPrompt } from "@/components/pwa/InstallAppPrompt";
 import { ToastProvider } from "@/components/ui/Toast";
 import { LanguageProvider } from "@/hooks/useLanguage";
 import { OfflineManager } from "@/components/pwa/OfflineManager";
 
+const SplashScreen = dynamic(() =>
+  import("@/components/branding/SplashScreen").then((mod) => mod.SplashScreen)
+);
+const InstallAppPrompt = dynamic(() =>
+  import("@/components/pwa/InstallAppPrompt").then((mod) => mod.InstallAppPrompt)
+);
+
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "700"],
   variable: "--font-inter",
   display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#eab308",
+  themeColor: "#2563EB",
   width: "device-width",
   initialScale: 1,
 };
@@ -56,9 +62,12 @@ export const metadata: Metadata = {
     title: "SELLORA",
   },
   icons: {
-    icon: "/icon.svg",
-    shortcut: "/favicon.png",
-    apple: "/apple-touch-icon.png",
+    icon: [
+      { url: "/icon.svg?v=6", type: "image/svg+xml" },
+      { url: "/favicon.png?v=6", sizes: "48x48", type: "image/png" },
+    ],
+    shortcut: "/favicon.png?v=6",
+    apple: "/apple-touch-icon.png?v=6",
   },
 };
 

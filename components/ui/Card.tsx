@@ -10,7 +10,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        "rounded-[16px] border border-[#ECECE6] bg-white text-[#1A1A1A] shadow-card transition-all duration-150",
+        "rounded-[16px] border border-[#E2E8F0] bg-white text-[#0F172A] shadow-card transition-all duration-150",
         hoverLift && "hover:-translate-y-0.5 hover:shadow-card-hover",
         className
       )}
@@ -24,7 +24,7 @@ export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex flex-col space-y-1.5 p-5 sm:p-6 border-b border-[#ECECE6]", className)}
+      className={cn("flex flex-col space-y-1.5 p-5 sm:p-6 border-b border-[#E2E8F0]", className)}
       {...props}
     />
   )
@@ -35,7 +35,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
   ({ className, ...props }, ref) => (
     <h2
       ref={ref}
-      className={cn("font-semibold leading-snug tracking-tight text-[#1A1A1A] text-base sm:text-lg", className)}
+      className={cn("font-bold leading-snug tracking-tight text-[#0F172A] text-base sm:text-lg", className)}
       {...props}
     />
   )
@@ -46,7 +46,7 @@ export const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<H
   ({ className, ...props }, ref) => (
     <p
       ref={ref}
-      className={cn("text-sm text-[#5F6368] font-normal leading-relaxed", className)}
+      className={cn("text-sm text-[#475569] font-normal leading-relaxed", className)}
       {...props}
     />
   )
@@ -64,7 +64,7 @@ export const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex items-center p-5 sm:p-6 pt-4 border-t border-[#ECECE6]", className)}
+      className={cn("flex items-center p-5 sm:p-6 pt-4 border-t border-[#E2E8F0]", className)}
       {...props}
     />
   )

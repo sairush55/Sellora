@@ -1,11 +1,10 @@
-import React from "react";
+import React, { useId } from "react";
 
 interface SelloraLogoProps {
   className?: string;
   showTagline?: boolean;
   size?: "sm" | "md" | "lg" | "xl";
   iconOnly?: boolean;
-  variant?: "dark" | "light" | "auto";
 }
 
 export function SelloraLogo({
@@ -13,13 +12,15 @@ export function SelloraLogo({
   showTagline = true,
   size = "md",
   iconOnly = false,
-  variant = "auto",
 }: SelloraLogoProps) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `sellora-cobalt-${uid}`;
+
   const iconSizeMap = {
-    sm: "w-6 h-6",
-    md: "w-8 h-8",
-    lg: "w-10 h-10",
-    xl: "w-12 h-12",
+    sm: "w-7 h-7",
+    md: "w-9 h-9",
+    lg: "w-11 h-11",
+    xl: "w-14 h-14",
   };
 
   const textSizeMap = {
@@ -37,78 +38,71 @@ export function SelloraLogo({
   };
 
   return (
-    <div className={`flex items-center gap-3 select-none ${className}`}>
-      {/* Abstract Concept Symbol: Sales (ascending vector) + Inventory (structured prism) + Intelligence (decision node) */}
+    <div className={`flex items-center gap-2.5 select-none ${className}`}>
+      {/* Brand Mark: Midnight Cobalt Squircle + Two-Tone Folded Ledger S-Ribbon */}
       <div className={`relative flex-shrink-0 ${iconSizeMap[size]}`}>
         <svg
           viewBox="0 0 40 40"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-full drop-shadow-sm"
+          className="w-full h-full drop-shadow-[0_2px_8px_rgba(37,99,235,0.28)]"
           role={iconOnly ? "img" : undefined}
-          aria-label={iconOnly ? "SELLORA logo" : undefined}
+          aria-label={iconOnly ? "Sellora logo" : undefined}
           aria-hidden={iconOnly ? undefined : true}
         >
-          {/* Base: Inventory foundation blocks */}
+          <defs>
+            <linearGradient id={gradId} x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#3B82F6" />
+              <stop offset="50%" stopColor="#2563EB" />
+              <stop offset="100%" stopColor="#1D4ED8" />
+            </linearGradient>
+          </defs>
+
+          {/* Rounded Cobalt Squircle */}
+          <rect x="2" y="2" width="36" height="36" rx="10" fill={`url(#${gradId})`} />
           <rect
-            x="6"
-            y="22"
-            width="12"
-            height="12"
-            rx="2.5"
-            className="fill-charcoal-800 dark:fill-zinc-800 opacity-95"
+            x="2.5"
+            y="2.5"
+            width="35"
+            height="35"
+            rx="9.5"
+            stroke="#FFFFFF"
+            strokeOpacity="0.18"
+            strokeWidth="1"
           />
-          <rect
-            x="22"
-            y="22"
-            width="12"
-            height="12"
-            rx="2.5"
-            className="fill-brand-500"
-          />
-          <rect
-            x="6"
-            y="6"
-            width="12"
-            height="12"
-            rx="2.5"
-            className="fill-charcoal-900 dark:fill-zinc-700"
-          />
-          {/* Intelligence Vector: dynamic connecting bridge rising across dimensions */}
+
+          {/* Lower Folded Ledger Ribbon */}
           <path
-            d="M18 18L32 6M32 6H24M32 6V14"
-            stroke="currentColor"
-            strokeWidth="3.2"
+            d="M14 27.8H24A3.9 3.9 0 0 0 24 20H18.5"
+            stroke="#DBEAFE"
+            strokeWidth="4.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="text-brand-500"
           />
-          {/* Apex decision node */}
-          <circle
-            cx="32"
-            cy="6"
-            r="3.5"
-            className="fill-brand-400 stroke-background"
-            strokeWidth="1.5"
+
+          {/* Upper Folded Ledger Ribbon */}
+          <path
+            d="M26 12.2H16A3.9 3.9 0 0 0 16 20H21.5"
+            stroke="#FFFFFF"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       </div>
 
       {!iconOnly && (
-        <div className="flex flex-col">
-          <div className="flex items-center tracking-tight font-black">
-            <span
-              className={`font-mono tracking-wider font-extrabold uppercase ${textSizeMap[size]} text-charcoal-950 dark:text-zinc-50`}
-            >
-              SELLORA
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 ml-1 mb-2 inline-block"></span>
-          </div>
+        <div className="flex flex-col leading-none">
+          <span
+            className={`font-sans font-extrabold tracking-[-0.03em] ${textSizeMap[size]} text-[#0F172A]`}
+          >
+            Sellora
+          </span>
           {showTagline && (
             <span
-              className={`uppercase tracking-[0.16em] font-semibold text-zinc-600 dark:text-zinc-300 ${taglineSizeMap[size]} -mt-1`}
+              className={`uppercase tracking-[0.14em] font-semibold text-[#475569] ${taglineSizeMap[size]} mt-1`}
             >
-              Retail Intelligence
+              Billing • Stock • Udhar
             </span>
           )}
         </div>

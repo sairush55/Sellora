@@ -107,12 +107,12 @@ export default function StockAlertsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#ECECE6]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
         <div>
-          <h1 className="text-2xl font-bold text-[#1A1A1A] tracking-tight">
+          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
             Stock &amp; Expiry Alerts
           </h1>
-          <p className="text-sm text-[#5F6368] mt-0.5">
+          <p className="text-sm text-[#475569] mt-0.5">
             Products running low, out of stock, overstocked, or nearing expiry within 30 days
           </p>
         </div>
@@ -130,8 +130,8 @@ export default function StockAlertsPage() {
           <div className="mx-auto w-12 h-12 rounded-full bg-[#DCFCE7] flex items-center justify-center text-[#16A34A] mb-3">
             <CheckCircle2 strokeWidth={1.5} className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-[#1A1A1A]">All stock &amp; expiry checks look good!</h2>
-          <p className="text-xs text-[#5F6368] max-w-sm mx-auto mt-1">
+          <h2 className="text-base font-bold text-[#0F172A]">All stock &amp; expiry checks look good!</h2>
+          <p className="text-xs text-[#475569] max-w-sm mx-auto mt-1">
             Every product has healthy stock and no items are expiring within the next 30 days.
           </p>
         </Card>
@@ -145,7 +145,7 @@ export default function StockAlertsPage() {
                   ? "border-[#FECACA] bg-[#FEE2E2]/25"
                   : alert.type === "warning" || alert.type === "expiry"
                   ? "border-[#FED7AA] bg-[#FFEDD5]/30"
-                  : "border-[#ECECE6] bg-white"
+                  : "border-[#E2E8F0] bg-white"
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -161,19 +161,19 @@ export default function StockAlertsPage() {
                       <CalendarClock strokeWidth={1.5} className="w-5 h-5 text-[#EA580C] shrink-0" />
                     )}
                     {alert.type === "deadstock" && (
-                      <Clock strokeWidth={1.5} className="w-5 h-5 text-[#5F6368] shrink-0" />
+                      <Clock strokeWidth={1.5} className="w-5 h-5 text-[#475569] shrink-0" />
                     )}
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm font-bold text-[#1A1A1A]">{alert.product}</h2>
-                      <span className="text-[11px] font-mono text-[#5F6368]">({alert.sku})</span>
+                      <h2 className="text-sm font-bold text-[#0F172A]">{alert.product}</h2>
+                      <span className="text-[11px] font-mono text-[#475569]">({alert.sku})</span>
                       <Badge variant={alert.type === "critical" ? "critical" : alert.type === "expiry" || alert.type === "warning" ? "warning" : "neutral"}>
                         {alert.category}
                       </Badge>
                     </div>
-                    <p className="text-xs text-[#5F6368]">{alert.message}</p>
+                    <p className="text-xs text-[#475569]">{alert.message}</p>
                   </div>
                 </div>
 

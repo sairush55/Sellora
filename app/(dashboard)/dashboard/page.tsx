@@ -24,6 +24,8 @@ import {
   Store,
 } from "lucide-react";
 
+import { RecentBillsCard } from "@/components/dashboard/RecentBillsCard";
+
 export default function DashboardPage() {
   const { shop } = useShop();
   const { refreshTick } = useDataRefresh();
@@ -57,22 +59,22 @@ export default function DashboardPage() {
   return (
     <div key={refreshTick} className="space-y-6 sm:space-y-8">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#ECECE6]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#1A1A1A] tracking-[-0.02em]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-[-0.02em]">
             {shop?.name ? shop.name : t.dashboard.yourShop}
           </h1>
-          <div className="flex flex-wrap items-center gap-2 mt-1 text-sm text-[#5F6368]">
+          <div className="flex flex-wrap items-center gap-2 mt-1 text-sm text-[#475569]">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
+              <Calendar strokeWidth={1.5} className="w-4 h-4 text-[#475569]" aria-hidden="true" />
               {formattedDate}
             </span>
             {shop?.ownerName && (
               <>
-                <span aria-hidden="true" className="text-[#ECECE6]">•</span>
+                <span aria-hidden="true" className="text-[#E2E8F0]">•</span>
                 <span>
                   {t.dashboard.welcomePrefix}{" "}
-                  <strong className="font-semibold text-[#1A1A1A]">{shop.ownerName}</strong>
+                  <strong className="font-semibold text-[#0F172A]">{shop.ownerName}</strong>
                 </span>
               </>
             )}
@@ -102,16 +104,16 @@ export default function DashboardPage() {
         <>
           {/* New Merchant Empty Onboarding Checklist */}
           {isNewMerchant && (
-            <div className="surface-card p-6 sm:p-7 bg-gradient-to-br from-[#FEF9C3]/40 via-white to-white">
+            <div className="surface-card p-6 sm:p-7 bg-gradient-to-br from-[#EFF6FF]/60 via-white to-white">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#eab308] text-[#1A1A1A] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
                   <Store strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-[#1A1A1A]">
+                  <h2 className="text-lg font-bold text-[#0F172A]">
                     {t.dashboard.newShopTitle}
                   </h2>
-                  <p className="mt-1 text-sm text-[#5F6368]">
+                  <p className="mt-1 text-sm text-[#475569]">
                     {t.dashboard.newShopDesc}
                   </p>
                 </div>
@@ -120,19 +122,19 @@ export default function DashboardPage() {
               <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Link
                   href="/inventory/products"
-                  className="group flex items-start gap-3 rounded-2xl border border-[#ECECE6] bg-white p-4 hover:border-[#eab308] hover:-translate-y-0.5 transition-all"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 hover:border-[#2563EB] hover:-translate-y-0.5 transition-all"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF9C3] text-[#713F12] font-bold text-sm tabular-nums">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-bold text-sm tabular-nums">
                     1
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                    <p className="text-sm font-semibold text-[#0F172A]">
                       {t.dashboard.step1Title}
                     </p>
-                    <p className="text-xs text-[#5F6368] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
                       {t.dashboard.step1Desc}
                     </p>
-                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1A1A1A]">
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
                       {t.dashboard.step1Link} <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -140,19 +142,19 @@ export default function DashboardPage() {
 
                 <Link
                   href="/sales/pos"
-                  className="group flex items-start gap-3 rounded-2xl border border-[#ECECE6] bg-white p-4 hover:border-[#eab308] hover:-translate-y-0.5 transition-all"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 hover:border-[#2563EB] hover:-translate-y-0.5 transition-all"
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#15803D] font-bold text-sm tabular-nums">
                     2
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                    <p className="text-sm font-semibold text-[#0F172A]">
                       {t.dashboard.step2Title}
                     </p>
-                    <p className="text-xs text-[#5F6368] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
                       {t.dashboard.step2Desc}
                     </p>
-                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1A1A1A]">
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
                       {t.dashboard.step2Link} <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -160,19 +162,19 @@ export default function DashboardPage() {
 
                 <Link
                   href="/analytics"
-                  className="group flex items-start gap-3 rounded-2xl border border-[#ECECE6] bg-white p-4 hover:border-[#eab308] hover:-translate-y-0.5 transition-all"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 hover:border-[#2563EB] hover:-translate-y-0.5 transition-all"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAFAF7] border border-[#ECECE6] text-[#1A1A1A] font-bold text-sm tabular-nums">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] font-bold text-sm tabular-nums">
                     3
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                    <p className="text-sm font-semibold text-[#0F172A]">
                       {t.dashboard.step3Title}
                     </p>
-                    <p className="text-xs text-[#5F6368] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
                       {t.dashboard.step3Desc}
                     </p>
-                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1A1A1A]">
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
                       {t.dashboard.step3Link} <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -203,6 +205,11 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <TopProductsList />
             <SlowMovingList />
+          </div>
+
+          {/* Recent Counter Bills */}
+          <div className="w-full">
+            <RecentBillsCard />
           </div>
 
           {/* Weekly Shop Notes */}

@@ -47,17 +47,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
 
-      {/* Accessible Floating Toast Container */}
+      {/* Accessible Floating Toast Container (Top-right so bottom Receipt & sticky Pay bars stay clear) */}
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:left-auto z-[9000] flex flex-col gap-2 sm:w-88 pointer-events-none"
+        className="fixed top-[72px] sm:top-5 right-4 left-4 sm:left-auto z-[9000] flex flex-col gap-2 sm:w-88 pointer-events-none"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex items-start gap-3 rounded-[16px] border border-[#ECECE6] bg-white p-4 shadow-card-hover text-[#1A1A1A] transition-all duration-150"
+            className="pointer-events-auto flex items-start gap-3 rounded-[16px] border border-[#E2E8F0] bg-white p-4 shadow-card-hover text-[#0F172A] transition-all duration-150"
           >
             <div
               aria-hidden="true"
@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 toast.variant === "error"
                   ? "bg-[#FEE2E2] text-[#DC2626]"
                   : toast.variant === "info"
-                  ? "bg-[#FEF9C3] text-[#713F12]"
+                  ? "bg-[#EFF6FF] text-[#1D4ED8]"
                   : "bg-[#DCFCE7] text-[#16A34A]"
               }`}
             >
@@ -77,9 +77,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-[#1A1A1A] leading-snug">{toast.message}</p>
+              <p className="text-sm font-bold text-[#0F172A] leading-snug">{toast.message}</p>
               {toast.detail && (
-                <p className="mt-0.5 text-xs text-[#5F6368] leading-snug">{toast.detail}</p>
+                <p className="mt-0.5 text-xs text-[#475569] leading-snug">{toast.detail}</p>
               )}
             </div>
 
@@ -87,7 +87,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Close notification"
-              className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg text-[#5F6368] hover:text-[#1A1A1A] hover:bg-[#FAFAF7] cursor-pointer"
+              className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
             >
               <X strokeWidth={1.5} className="w-4 h-4" />
             </button>

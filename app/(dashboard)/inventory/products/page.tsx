@@ -16,6 +16,7 @@ import { StockImportModal } from "@/components/inventory/StockImportModal";
 import { BarcodePrintModal } from "@/components/inventory/BarcodePrintModal";
 import { formatINR } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import {
   Boxes,
   Search,
@@ -146,89 +147,84 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/80">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-charcoal-950 tracking-tight">
-              {t.inventory.catalogTitle}
-            </h1>
-            <Badge variant="healthy" dot>
-              {products.length} Active SKUs
-            </Badge>
-          </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Add, edit, calibrate thresholds, and link vendor supply parameters
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <Link href="/inventory/categories">
-            <Button variant="outline" size="sm" className="text-xs">
-              Categories ({categories.length})
+      <PageHeader
+        title={t.inventory.catalogTitle}
+        description="Add, edit, calibrate thresholds, and link vendor supply parameters"
+        badge={
+          <Badge variant="healthy" dot>
+            {products.length} Active SKUs
+          </Badge>
+        }
+        actions={
+          <>
+            <Link href="/inventory/categories">
+              <Button variant="outline" size="sm" className="text-xs">
+                Categories ({categories.length})
+              </Button>
+            </Link>
+            <Link href="/inventory/suppliers">
+              <Button variant="outline" size="sm" className="text-xs">
+                Suppliers ({suppliers.length})
+              </Button>
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsImportModalOpen(true)}
+              className="text-xs font-semibold gap-1.5"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
+              Import CSV
             </Button>
-          </Link>
-          <Link href="/inventory/suppliers">
-            <Button variant="outline" size="sm" className="text-xs">
-              Suppliers ({suppliers.length})
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={products.length === 0}
+              onClick={() => {
+                setBarcodeProduct(null);
+                setIsBarcodeModalOpen(true);
+              }}
+              className="text-xs font-semibold gap-1.5"
+            >
+              <Barcode className="w-3.5 h-3.5 text-[#0F172A]" />
+              Barcodes
             </Button>
-          </Link>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsImportModalOpen(true)}
-            className="text-xs font-semibold gap-1.5"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
-            Import CSV / Excel
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={products.length === 0}
-            onClick={() => {
-              setBarcodeProduct(null);
-              setIsBarcodeModalOpen(true);
-            }}
-            className="text-xs font-semibold gap-1.5"
-          >
-            <Barcode className="w-3.5 h-3.5 text-[#1A1A1A]" />
-            Barcodes
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsInvoiceModalOpen(true)}
-            className="text-xs font-semibold gap-1.5 border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100 shadow-2xs"
-          >
-            <FileText className="w-3.5 h-3.5 text-amber-600" />
-            {t.inventory.uploadPdf}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setEditingProduct(null);
-              setIsModalOpen(true);
-            }}
-            className="text-xs font-semibold gap-1.5 shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            {t.inventory.addProduct}
-          </Button>
-        </div>
-      </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsInvoiceModalOpen(true)}
+              className="text-xs font-semibold gap-1.5 border-[#BFDBFE] text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE]"
+            >
+              <FileText className="w-3.5 h-3.5 text-[#2563EB]" />
+              {t.inventory.uploadPdf}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setEditingProduct(null);
+                setIsModalOpen(true);
+              }}
+              className="text-xs font-semibold gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              {t.inventory.addProduct}
+            </Button>
+          </>
+        }
+      />
 
       {feedback && (
         <div
           className={`p-3 rounded-lg text-xs font-semibold flex items-center justify-between transition-all ${
             feedback.type === "success"
-              ? "bg-amber-50 text-amber-900 border border-amber-200"
+              ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
               : "bg-red-50 text-red-800 border border-red-200"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-amber-600" />
+              <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
             ) : (
               <AlertCircle className="w-4 h-4 text-red-600" />
             )}
@@ -253,7 +249,7 @@ export default function ProductsPage() {
               placeholder="Search by product name, SKU, or supplier..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-lg border border-zinc-200 text-xs bg-zinc-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#E2E8F0] text-xs bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
             />
           </div>
 
@@ -273,8 +269,8 @@ export default function ProductsPage() {
                     onClick={() => setSelectedStatus(pill.id)}
                     className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                       active
-                        ? "bg-[#eab308] border-[#eab308] text-[#1A1A1A]"
-                        : "bg-[#FAFAF7] border-[#ECECE6] text-[#5F6368] hover:text-[#1A1A1A] hover:bg-white"
+                        ? "bg-[#2563EB] border-[#2563EB] text-white"
+                        : "bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] hover:bg-white"
                     }`}
                   >
                     {pill.label}
@@ -288,7 +284,7 @@ export default function ProductsPage() {
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               aria-label="Filter by category"
-              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
+              className="h-11 py-2 px-3 rounded-xl border border-[#E2E8F0] text-xs font-medium leading-tight text-[#0F172A] bg-[#F8FAFC] focus:outline-none focus:border-[#0F172A]"
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
@@ -303,7 +299,7 @@ export default function ProductsPage() {
               value={selectedSupplier}
               onChange={(e) => setSelectedSupplier(e.target.value)}
               aria-label="Filter by supplier"
-              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
+              className="h-11 py-2 px-3 rounded-xl border border-[#E2E8F0] text-xs font-medium leading-tight text-[#0F172A] bg-[#F8FAFC] focus:outline-none focus:border-[#0F172A]"
             >
               <option value="all">All Suppliers</option>
               {suppliers.map((s) => (
@@ -502,7 +498,7 @@ export default function ProductsPage() {
                             p.currentStock === 0
                               ? "bg-red-500"
                               : p.currentStock <= p.minStock
-                              ? "bg-amber-500"
+                              ? "bg-[#EA580C]"
                               : p.status === "overstocked"
                               ? "bg-blue-500"
                               : "bg-emerald-500"
@@ -524,7 +520,7 @@ export default function ProductsPage() {
                       </div>
                     )}
                     {(p.batchNumber || p.expiryDate) && (
-                      <div className="text-[10px] font-mono text-[#713F12] bg-[#FEF9C3]/70 px-2 py-0.5 rounded-md truncate">
+                      <div className="text-[10px] font-mono text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md truncate">
                         {p.batchNumber ? `Batch: ${p.batchNumber}` : ""}
                         {p.batchNumber && p.expiryDate ? " • " : ""}
                         {p.expiryDate ? `Exp: ${p.expiryDate}` : ""}
@@ -586,107 +582,100 @@ export default function ProductsPage() {
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] uppercase font-semibold text-zinc-500 font-mono">
+                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] uppercase font-semibold text-[#475569] font-mono">
                   <tr>
                     <th
-                      className="py-3 px-4 cursor-pointer hover:text-zinc-900 select-none"
+                      className="py-3 px-3 cursor-pointer hover:text-[#0F172A] select-none"
                       onClick={() => toggleSort("name")}
                     >
                       <div className="flex items-center gap-1">
                         <span>Product Details</span>
-                        <ArrowUpDown className="w-3 h-3 text-zinc-400" />
+                        <ArrowUpDown className="w-3 h-3 text-[#475569]" />
                       </div>
                     </th>
-                    <th className="py-3 px-3">Category</th>
                     <th
-                      className="py-3 px-3 text-right cursor-pointer hover:text-zinc-900 select-none"
+                      className="py-3 px-2 text-right cursor-pointer hover:text-[#0F172A] select-none whitespace-nowrap"
                       onClick={() => toggleSort("sellingPrice")}
                     >
                       <div className="flex items-center justify-end gap-1">
-                        <span>Selling Price</span>
-                        <ArrowUpDown className="w-3 h-3 text-zinc-400" />
+                        <span>Selling / Cost</span>
+                        <ArrowUpDown className="w-3 h-3 text-[#475569]" />
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-right">Cost Price</th>
                     <th
-                      className="py-3 px-3 text-center cursor-pointer hover:text-zinc-900 select-none"
+                      className="py-3 px-2 text-center cursor-pointer hover:text-[#0F172A] select-none whitespace-nowrap"
                       onClick={() => toggleSort("currentStock")}
                     >
                       <div className="flex items-center justify-center gap-1">
-                        <span>Stock / Min</span>
-                        <ArrowUpDown className="w-3 h-3 text-zinc-400" />
+                        <span>Stock</span>
+                        <ArrowUpDown className="w-3 h-3 text-[#475569]" />
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-4">Supplier & Lead</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-2 text-center whitespace-nowrap">Status</th>
+                    <th className="py-3 px-2 whitespace-nowrap">Supplier</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 font-normal">
+                <tbody className="divide-y divide-[#E2E8F0] font-normal">
                   {products.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-zinc-400 text-xs">
+                      <td colSpan={6} className="py-12 text-center text-[#475569] text-xs">
                         No products found matching your search and filter criteria.
                       </td>
                     </tr>
                   ) : (
                     products.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#FAFAF7] transition-colors">
-                        {/* Product Name & SKU & Image */}
-                        <td className="py-4 px-4">
-                          <div className="flex items-center gap-3">
+                      <tr key={p.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        {/* Product Name, SKU, Category & Unit */}
+                        <td className="py-3 px-3 max-w-[230px]">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             {p.imageUrl ? (
                               <img
                                 src={p.imageUrl}
                                 alt={p.name}
-                                className="w-12 h-12 rounded-lg object-contain bg-zinc-50 border border-zinc-200 p-0.5 shrink-0"
+                                className="w-9 h-9 rounded-lg object-contain bg-[#F8FAFC] border border-[#E2E8F0] p-0.5 shrink-0"
                               />
                             ) : (
-                              <div className="w-12 h-12 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-400 font-mono text-xs shrink-0 border border-zinc-200">
-                                <Boxes className="w-5 h-5" />
+                              <div className="w-9 h-9 rounded-lg bg-[#F8FAFC] flex items-center justify-center text-[#475569] font-mono text-xs shrink-0 border border-[#E2E8F0]">
+                                <Boxes className="w-4 h-4" />
                               </div>
                             )}
                             <div className="min-w-0">
-                              <p className="font-semibold text-zinc-900 truncate max-w-[200px] sm:max-w-[240px]">
+                              <p className="font-semibold text-[#0F172A] truncate max-w-[165px]">
                                 {p.name}
                               </p>
-                              <div className="text-[11px] font-mono text-zinc-400">
-                                SKU: <span className="text-zinc-600 font-bold">{p.sku}</span> • {p.unit}
+                              <div className="text-[11px] font-mono text-[#475569] truncate max-w-[165px]">
+                                <span className="text-[#0F172A] font-semibold">{p.sku}</span> • {p.categoryName || "General"} • {p.unit}
                               </div>
                             </div>
                           </div>
                         </td>
 
-                        {/* Category */}
-                        <td className="py-3 px-3 text-zinc-700">
-                          {p.categoryName || "General"}
-                        </td>
-
-                        {/* Selling Price */}
-                        <td className="py-3 px-3 text-right font-mono font-bold text-zinc-900">
-                          {formatINR(p.sellingPrice)}
-                        </td>
-
-                        {/* Cost Price */}
-                        <td className="py-3 px-3 text-right font-mono text-zinc-600">
-                          {formatINR(p.costPrice)}
+                        {/* Selling & Cost Price */}
+                        <td className="py-3 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                          <div className="font-bold text-[#0F172A]">
+                            {formatINR(p.sellingPrice)}
+                          </div>
+                          <div className="text-[11px] text-[#475569]">
+                            Cost {formatINR(p.costPrice)}
+                          </div>
                         </td>
 
                         {/* Current Stock vs Min */}
-                        <td className="py-3 px-3 text-center font-mono">
+                        <td className="py-3 px-2 text-center font-mono tabular-nums whitespace-nowrap">
                           <span
                             className={`font-bold ${
-                              p.currentStock <= p.minStock ? "text-red-600" : "text-zinc-900"
+                              p.currentStock <= p.minStock ? "text-[#DC2626]" : "text-[#0F172A]"
                             }`}
                           >
                             {p.currentStock}
                           </span>
-                          <span className="text-zinc-400"> / </span>
-                          <span className="text-zinc-500">{p.minStock}</span>
+                          <span className="text-[#475569]"> / </span>
+                          <span className="text-[#475569]">{p.minStock}</span>
                         </td>
 
                         {/* Stock Status Badge */}
-                        <td className="py-3 px-3 text-center">
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
                           {p.status === "healthy" && (
                             <Badge variant="healthy" dot>
                               Healthy
@@ -710,45 +699,50 @@ export default function ProductsPage() {
                         </td>
 
                         {/* Supplier */}
-                        <td className="py-3 px-4 text-zinc-600 truncate max-w-[160px]">
-                          <div className="font-medium text-zinc-800 truncate">
+                        <td className="py-3 px-2 text-[#475569] max-w-[125px]">
+                          <div className="font-medium text-[#0F172A] truncate">
                             {p.supplierName || "—"}
                           </div>
-                          <div className="text-[10px] font-mono text-zinc-400">
-                            Lead: {p.supplierLeadTime}d • MOQ: {p.minOrderQuantity}
+                          <div className="text-[10px] font-mono text-[#475569] truncate">
+                            Lead {p.supplierLeadTime}d • MOQ {p.minOrderQuantity}
                           </div>
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-0.5">
                             <button
                               type="button"
                               onClick={() => {
                                 setBarcodeProduct(p);
                                 setIsBarcodeModalOpen(true);
                               }}
+                              aria-label={`Print barcode for ${p.name}`}
                               title="Print barcode label"
-                              className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors cursor-pointer"
+                              className="p-1.5 text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] rounded-lg transition-colors cursor-pointer"
                             >
-                              <Barcode className="w-3.5 h-3.5" />
+                              <Barcode className="w-4 h-4" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => {
                                 setEditingProduct(p);
                                 setIsModalOpen(true);
                               }}
+                              aria-label={`Edit ${p.name}`}
                               title="Edit product"
-                              className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors"
+                              className="p-1.5 text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] rounded-lg transition-colors cursor-pointer"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-4 h-4" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => setDeletingProduct(p)}
+                              aria-label={`Delete ${p.name}`}
                               title="Delete product"
-                              className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                              className="p-1.5 text-[#475569] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 rounded-lg transition-colors cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </td>

@@ -34,7 +34,7 @@ export function StockHealthCard() {
 
   return (
     <Card className="flex flex-col justify-between">
-      <CardHeader className="pb-3 border-b border-[#ECECE6]">
+      <CardHeader className="pb-3 border-b border-[#E2E8F0]">
         <div className="flex items-center justify-between gap-2">
           <CardTitle>{t.dashboard.stockHealth}</CardTitle>
           <Badge variant="healthy" className="tabular-nums">
@@ -49,7 +49,7 @@ export function StockHealthCard() {
       <CardContent className="space-y-4 pt-4">
         {/* Progress Bar */}
         <div className="space-y-1.5">
-          <div className="h-2.5 w-full rounded-full bg-[#FAFAF7] flex overflow-hidden border border-[#ECECE6]">
+          <div className="h-2.5 w-full rounded-full bg-[#F8FAFC] flex overflow-hidden border border-[#E2E8F0]">
             {totalSkus > 0 && (
               <>
                 <div
@@ -69,7 +69,7 @@ export function StockHealthCard() {
                 />
                 <div
                   style={{ width: `${overstockedPct}%` }}
-                  className="h-full bg-[#eab308] transition-all"
+                  className="h-full bg-[#2563EB] transition-all"
                   title={`Over: ${overstockedCount} (${overstockedPct}%)`}
                 />
               </>
@@ -83,8 +83,8 @@ export function StockHealthCard() {
             <div className="flex items-center gap-2">
               <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-[#16A34A] shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs font-semibold text-[#1A1A1A]">{t.dashboard.inStock}</p>
-                <p className="text-[11px] text-[#5F6368]">Healthy</p>
+                <p className="text-xs font-semibold text-[#0F172A]">{t.dashboard.inStock}</p>
+                <p className="text-[11px] text-[#475569]">Healthy</p>
               </div>
             </div>
             <span className="text-sm font-bold text-[#15803D] tabular-nums">
@@ -99,8 +99,8 @@ export function StockHealthCard() {
             <div className="flex items-center gap-2">
               <AlertTriangle strokeWidth={1.5} className="w-4 h-4 text-[#EA580C] shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs font-semibold text-[#1A1A1A]">{t.dashboard.lowStock}</p>
-                <p className="text-[11px] text-[#5F6368]">Reorder soon</p>
+                <p className="text-xs font-semibold text-[#0F172A]">{t.dashboard.lowStock}</p>
+                <p className="text-[11px] text-[#475569]">Reorder soon</p>
               </div>
             </div>
             <span className="text-sm font-bold text-[#C2410C] tabular-nums">
@@ -115,8 +115,8 @@ export function StockHealthCard() {
             <div className="flex items-center gap-2">
               <AlertOctagon strokeWidth={1.5} className="w-4 h-4 text-[#DC2626] shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs font-semibold text-[#1A1A1A]">{t.dashboard.outLabel}</p>
-                <p className="text-[11px] text-[#5F6368]">0 units left</p>
+                <p className="text-xs font-semibold text-[#0F172A]">{t.dashboard.outLabel}</p>
+                <p className="text-[11px] text-[#475569]">0 units left</p>
               </div>
             </div>
             <span className="text-sm font-bold text-[#DC2626] tabular-nums">
@@ -124,15 +124,15 @@ export function StockHealthCard() {
             </span>
           </Link>
 
-          <div className="p-3 rounded-xl border border-[#FEF9C3] bg-[#FEF9C3]/50 flex items-center justify-between">
+          <div className="p-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <PackageCheck strokeWidth={1.5} className="w-4 h-4 text-[#713F12] shrink-0" aria-hidden="true" />
+              <PackageCheck strokeWidth={1.5} className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs font-semibold text-[#1A1A1A]">{t.dashboard.surplus}</p>
-                <p className="text-[11px] text-[#5F6368]">Overstocked</p>
+                <p className="text-xs font-semibold text-[#0F172A]">{t.dashboard.surplus}</p>
+                <p className="text-[11px] text-[#475569]">Overstocked</p>
               </div>
             </div>
-            <span className="text-sm font-bold text-[#713F12] tabular-nums">
+            <span className="text-sm font-bold text-[#1D4ED8] tabular-nums">
               {overstockedCount}
             </span>
           </div>

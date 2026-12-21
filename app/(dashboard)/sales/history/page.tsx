@@ -10,6 +10,9 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Modal } from "@/components/ui/Modal";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
 import { ReceiptModal } from "@/components/sales/ReceiptModal";
 import { formatINR } from "@/lib/utils";
 import {
@@ -17,7 +20,6 @@ import {
   Receipt,
   ArrowUpRight,
   RotateCcw,
-  X,
 } from "lucide-react";
 
 export default function SalesHistoryPage() {
@@ -86,48 +88,42 @@ export default function SalesHistoryPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#ECECE6]">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1A1A1A] tracking-tight">
-            Sales History
-          </h1>
-          <p className="text-sm text-[#5F6368] mt-0.5 tabular-nums">
-            {sales.length} invoices ({refundedCount} refunded)
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link href="/sales/pos">
-            <Button variant="primary" size="sm">
-              <Receipt strokeWidth={1.5} className="w-4 h-4" />
-              <span>New Bill</span>
-            </Button>
-          </Link>
-          <Link href="/sales/udhar">
-            <Button variant="outline" size="sm">
-              <span>Udhar Ledger</span>
-            </Button>
-          </Link>
-          <Link href="/sales/daily-summary">
-            <Button variant="outline" size="sm">
-              <span>Daily Summary</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Sales History"
+        description={`${sales.length} invoices (${refundedCount} refunded)`}
+        actions={
+          <>
+            <Link href="/sales/pos">
+              <Button variant="primary" size="sm">
+                <Receipt strokeWidth={1.5} className="w-4 h-4" />
+                <span>New Bill</span>
+              </Button>
+            </Link>
+            <Link href="/sales/udhar">
+              <Button variant="outline" size="sm">
+                <span>Udhar Ledger</span>
+              </Button>
+            </Link>
+            <Link href="/sales/daily-summary">
+              <Button variant="outline" size="sm">
+                <span>Daily Summary</span>
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
       {/* Control Strip */}
       <div className="surface-card p-4 space-y-3">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5F6368]" />
+            <Search strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#475569]" />
             <input
               type="text"
               placeholder="Search by invoice #, customer name, or item..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#ECECE6] text-sm text-[#1A1A1A] bg-[#FAFAF7] focus:bg-white focus:outline-none"
+              className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E2E8F0] text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -136,7 +132,7 @@ export default function SalesHistoryPage() {
               value={selectedMethod}
               onChange={(e) => setSelectedMethod(e.target.value)}
               aria-label="Filter by payment method"
-              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs font-medium text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
+              className="min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] text-xs font-medium text-[#0F172A] bg-[#F8FAFC] focus:outline-none"
             >
               <option value="all">All Payment Modes</option>
               <option value="cash">Cash</option>
@@ -151,7 +147,7 @@ export default function SalesHistoryPage() {
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as "all" | "completed" | "refunded")}
               aria-label="Filter by invoice status"
-              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs font-medium text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
+              className="min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] text-xs font-medium text-[#0F172A] bg-[#F8FAFC] focus:outline-none"
             >
               <option value="all">All Status</option>
               <option value="completed">Completed</option>
@@ -162,7 +158,7 @@ export default function SalesHistoryPage() {
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
               aria-label="Filter by sale type"
-              className="min-h-[44px] px-3 rounded-xl border border-[#ECECE6] text-xs font-medium text-[#1A1A1A] bg-[#FAFAF7] focus:outline-none"
+              className="min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] text-xs font-medium text-[#0F172A] bg-[#F8FAFC] focus:outline-none"
             >
               <option value="all">All Sale Types</option>
               <option value="TRANSACTION">POS Transactions</option>
@@ -183,209 +179,189 @@ export default function SalesHistoryPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAFAF7] border-b border-[#ECECE6] text-[11px] uppercase font-semibold tracking-wider text-[#5F6368]">
-                <tr>
-                  <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-4">Date / Time</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-3 text-center">Items</th>
-                  <th className="py-3 px-3 text-center">Payment</th>
-                  <th className="py-3 px-3 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Amount</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECECE6] font-normal">
-                {sales.length === 0 ? (
-                  <tr>
-                    <td colSpan={8}>
-                      <EmptyState
-                        icon={<Receipt strokeWidth={1.5} className="w-7 h-7" />}
-                        title="No sales found"
-                        description="Use the Billing Counter to complete a sale or clear your filters."
-                        action={
-                          <Link href="/sales/pos">
-                            <Button variant="primary" size="sm">
-                              <Receipt strokeWidth={1.5} className="w-4 h-4" />
-                              <span>Start a Sale</span>
-                            </Button>
-                          </Link>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Invoice #</TableHead>
+                <TableHead>Date / Time</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead className="text-center">Items</TableHead>
+                <TableHead className="text-center">Payment</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sales.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={8}>
+                    <EmptyState
+                      icon={<Receipt strokeWidth={1.5} className="w-7 h-7" />}
+                      title="No sales found"
+                      description="Use the Billing Counter to complete a sale or clear your filters."
+                      action={
+                        <Link href="/sales/pos">
+                          <Button variant="primary" size="sm">
+                            <Receipt strokeWidth={1.5} className="w-4 h-4" />
+                            <span>Start a Sale</span>
+                          </Button>
+                        </Link>
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                sales.map((s) => (
+                  <TableRow
+                    key={s.id}
+                    onClick={() => openInvoice(s)}
+                    className="cursor-pointer"
+                  >
+                    <TableCell className="font-semibold text-[#0F172A] tabular-nums">
+                      {s.invoiceNumber}
+                    </TableCell>
+
+                    <TableCell className="text-xs text-[#475569] tabular-nums">
+                      <div>{s.saleDate}</div>
+                      <div className="text-[11px]">
+                        {new Date(s.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="text-[#0F172A] truncate max-w-[160px]">
+                      <div className="font-medium">{s.customerName || "Walk-in Customer"}</div>
+                      {s.customerPhone && (
+                        <div className="text-xs text-[#475569] tabular-nums">{s.customerPhone}</div>
+                      )}
+                    </TableCell>
+
+                    <TableCell className="text-center text-[#475569] tabular-nums">
+                      <Badge variant="neutral">{s.items.length} items</Badge>
+                    </TableCell>
+
+                    <TableCell className="text-center">
+                      <Badge
+                        variant={
+                          s.paymentMethod === "credit"
+                            ? "warning"
+                            : s.paymentMethod === "split"
+                            ? "yellow"
+                            : s.paymentMethod === "cash"
+                            ? "healthy"
+                            : "neutral"
                         }
-                      />
-                    </td>
-                  </tr>
-                ) : (
-                  sales.map((s) => (
-                    <tr
-                      key={s.id}
-                      onClick={() => openInvoice(s)}
-                      className="hover:bg-[#FAFAF7] transition-colors cursor-pointer group"
-                    >
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#1A1A1A]">
-                        {s.invoiceNumber}
-                      </td>
+                      >
+                        {s.paymentMethod === "split"
+                          ? "Cash + UPI"
+                          : s.paymentMethod === "credit"
+                          ? "Udhar"
+                          : s.paymentMethod.toUpperCase()}
+                      </Badge>
+                    </TableCell>
 
-                      <td className="py-3.5 px-4 font-mono text-[11px] text-[#5F6368]">
-                        <div>{s.saleDate}</div>
-                        <div className="text-[10px]">
-                          {new Date(s.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-[#1A1A1A] truncate max-w-[160px]">
-                        <div>{s.customerName || "Walk-in Customer"}</div>
-                        {s.customerPhone && (
-                          <div className="text-[10px] text-[#5F6368] font-mono">{s.customerPhone}</div>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-3 text-center font-mono text-[#5F6368]">
-                        <span className="bg-[#FAFAF7] border border-[#ECECE6] px-2 py-0.5 rounded-full">
-                          {s.items.length} items
-                        </span>
-                      </td>
-
-                      <td className="py-3.5 px-3 text-center">
-                        <Badge
-                          variant={
-                            s.paymentMethod === "credit"
-                              ? "warning"
-                              : s.paymentMethod === "split"
-                              ? "yellow"
-                              : s.paymentMethod === "cash"
-                              ? "healthy"
-                              : "neutral"
-                          }
-                        >
-                          {s.paymentMethod === "split"
-                            ? "Cash + UPI"
-                            : s.paymentMethod === "credit"
-                            ? "Udhar"
-                            : s.paymentMethod.toUpperCase()}
+                    <TableCell className="text-center">
+                      {s.status === "refunded" ? (
+                        <Badge variant="critical" dot>
+                          Refunded
                         </Badge>
-                      </td>
+                      ) : (
+                        <Badge variant="healthy" dot>
+                          Completed
+                        </Badge>
+                      )}
+                    </TableCell>
 
-                      <td className="py-3.5 px-3 text-center">
-                        {s.status === "refunded" ? (
-                          <Badge variant="critical" dot>
-                            Refunded
-                          </Badge>
-                        ) : (
-                          <Badge variant="healthy" dot>
-                            Completed
-                          </Badge>
-                        )}
-                      </td>
+                    <TableCell className="text-right font-semibold tabular-nums">
+                      <span className={s.status === "refunded" ? "line-through text-[#475569]" : "text-[#0F172A]"}>
+                        {formatINR(s.totalAmount)}
+                      </span>
+                    </TableCell>
 
-                      <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums">
-                        <span className={s.status === "refunded" ? "line-through text-[#5F6368]" : "text-[#1A1A1A]"}>
-                          {formatINR(s.totalAmount)}
-                        </span>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {s.status === "completed" && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setRefundTarget(s);
-                              }}
-                              className="text-[#B91C1C] border-[#FECACA] hover:bg-[#FEE2E2]/60"
-                            >
-                              <RotateCcw strokeWidth={1.5} className="w-3.5 h-3.5" />
-                              <span>Refund</span>
-                            </Button>
-                          )}
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        {s.status === "completed" && (
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              openInvoice(s);
+                              setRefundTarget(s);
                             }}
+                            className="text-[#B91C1C] border-[#FECACA] hover:bg-[#FEE2E2]/60"
                           >
-                            <span>View</span>
-                            <ArrowUpRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+                            <RotateCcw strokeWidth={1.5} className="w-3.5 h-3.5" />
+                            <span>Refund</span>
                           </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openInvoice(s);
+                          }}
+                        >
+                          <span>View</span>
+                          <ArrowUpRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
       {/* Refund Confirmation Modal */}
-      {refundTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm invoice refund"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-        >
-          <Card className="max-w-md w-full p-6 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold text-[#1A1A1A]">
-                  Refund {refundTarget.invoiceNumber}?
-                </h2>
-                <p className="text-xs text-[#5F6368] mt-1">
-                  All {refundTarget.items.length} item line(s) will be added back to inventory stock and marked as returned.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRefundTarget(null)}
-                aria-label="Close refund dialog"
-                className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 flex items-center justify-center rounded-xl text-[#5F6368] hover:text-[#1A1A1A] cursor-pointer"
-              >
-                <X strokeWidth={1.5} className="w-4 h-4" />
-              </button>
+      <Modal
+        isOpen={Boolean(refundTarget)}
+        onClose={() => setRefundTarget(null)}
+        title={refundTarget ? `Refund ${refundTarget.invoiceNumber}?` : "Refund"}
+        description={
+          refundTarget
+            ? `All ${refundTarget.items.length} item line(s) will be added back to inventory stock and marked as returned.`
+            : undefined
+        }
+        size="md"
+      >
+        {refundTarget && (
+          <form onSubmit={confirmRefund} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                Reason for return / refund
+              </label>
+              <input
+                type="text"
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
+                placeholder="e.g. Damaged item, wrong product"
+                required
+                className="w-full h-11 px-3 rounded-xl border border-[#E2E8F0] text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#0F172A]"
+              />
             </div>
 
-            <form onSubmit={confirmRefund} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
-                  Reason for return / refund
-                </label>
-                <input
-                  type="text"
-                  value={refundReason}
-                  onChange={(e) => setRefundReason(e.target.value)}
-                  placeholder="e.g. Damaged item, wrong product"
-                  required
-                  className="w-full h-11 px-3 rounded-xl border border-[#ECECE6] text-sm text-[#1A1A1A] bg-[#FAFAF7] focus:bg-white focus:outline-none"
-                />
-              </div>
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between text-sm">
+              <span className="text-[#475569]">Bill Amount</span>
+              <span className="font-bold text-[#0F172A] tabular-nums">
+                {formatINR(refundTarget.totalAmount)}
+              </span>
+            </div>
 
-              <div className="p-3 rounded-xl bg-[#FAFAF7] border border-[#ECECE6] flex items-center justify-between text-xs">
-                <span className="text-[#5F6368]">Bill Amount</span>
-                <span className="font-bold text-[#1A1A1A] tabular-nums">
-                  {formatINR(refundTarget.totalAmount)}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setRefundTarget(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="danger" size="sm">
-                  <RotateCcw strokeWidth={1.5} className="w-3.5 h-3.5" />
-                  <span>Confirm Refund &amp; Restore Stock</span>
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
-      )}
+            <div className="flex items-center justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setRefundTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="danger" size="sm">
+                <RotateCcw strokeWidth={1.5} className="w-3.5 h-3.5" />
+                <span>Confirm Refund &amp; Restore Stock</span>
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* Invoice Receipt Modal */}
       <ReceiptModal

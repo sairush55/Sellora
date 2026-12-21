@@ -31,7 +31,7 @@ export function SlowMovingList() {
 
   return (
     <Card className="flex flex-col justify-between">
-      <CardHeader className="pb-3 border-b border-[#ECECE6]">
+      <CardHeader className="pb-3 border-b border-[#E2E8F0]">
         <div className="flex items-center justify-between gap-2">
           <CardTitle>{t.dashboard.slowMoving}</CardTitle>
           <Badge variant="warning" className="tabular-nums">
@@ -53,7 +53,7 @@ export function SlowMovingList() {
             />
           </div>
         ) : (
-          <div className="divide-y divide-[#ECECE6]">
+          <div className="divide-y divide-[#E2E8F0]">
             {slowList.map((p) => {
               const live = products.find((prod) => prod.id === p.productId);
               const stock = live?.currentStock || 0;
@@ -63,24 +63,24 @@ export function SlowMovingList() {
               return (
                 <div
                   key={p.productId}
-                  className="flex items-center justify-between px-5 py-3.5 hover:bg-[#FAFAF7]/80 transition-colors"
+                  className="flex items-center justify-between px-5 py-3.5 hover:bg-[#F8FAFC]/80 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-8 w-8 rounded-xl bg-[#FAFAF7] border border-[#ECECE6] flex items-center justify-center text-[#5F6368] shrink-0">
+                    <div className="h-8 w-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#475569] shrink-0">
                       <Clock strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#1A1A1A] truncate max-w-[180px]">
+                      <p className="text-sm font-semibold text-[#0F172A] truncate max-w-[180px]">
                         {p.productName}
                       </p>
-                      <p className="text-xs text-[#5F6368] tabular-nums">
+                      <p className="text-xs text-[#475569] tabular-nums">
                         {stock} left • {p.categoryName}
                       </p>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0 tabular-nums">
-                    <p className="text-sm font-semibold text-[#1A1A1A]">
+                    <p className="text-sm font-semibold text-[#0F172A]">
                       {formatINR(tied)}
                     </p>
                     <p className="text-xs text-[#EA580C] font-medium">

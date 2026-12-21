@@ -89,7 +89,7 @@ export function SupplierModal({
       <Card className="max-w-xl w-full my-8 bg-white shadow-2xl border-zinc-300">
         <div className="flex items-center justify-between p-5 border-b border-zinc-100">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-charcoal-900 text-brand-400 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center">
               <Truck className="w-4 h-4" />
             </div>
             <div>
@@ -186,7 +186,7 @@ export function SupplierModal({
               placeholder="e.g. 15-day credit cycle, morning delivery between 9-11 AM"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full rounded-lg border border-zinc-300/90 bg-white p-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white p-3 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 

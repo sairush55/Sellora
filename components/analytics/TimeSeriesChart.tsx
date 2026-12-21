@@ -50,13 +50,13 @@ export function TimeSeriesChart({
   const getMetricColor = (metric: ChartMetric) => {
     switch (metric) {
       case "revenue":
-        return "bg-charcoal-900 hover:bg-amber-500";
+        return "bg-[#2563EB] hover:bg-[#1D4ED8]";
       case "units":
-        return "bg-amber-500 hover:bg-amber-600";
+        return "bg-[#0F172A] hover:bg-[#2563EB]";
       case "bills":
-        return "bg-blue-600 hover:bg-blue-700";
+        return "bg-emerald-600 hover:bg-emerald-700";
       case "avgBill":
-        return "bg-amber-600 hover:bg-amber-700";
+        return "bg-[#3B82F6] hover:bg-[#2563EB]";
     }
   };
 

@@ -9,6 +9,7 @@ export type RefreshEventType =
   | "daily_summary"
   | "product_updated"
   | "udhar"
+  | "customer"
   | "all";
 
 /**

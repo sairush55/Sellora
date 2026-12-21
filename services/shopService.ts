@@ -178,7 +178,11 @@ export const shopService = {
   /**
    * Creates a new isolated merchant tenant.
    */
-  createShop(input: ShopSetupInput, customId?: string): ShopProfile {
+  createShop(
+    input: ShopSetupInput,
+    customId?: string,
+    activateSession: boolean = true
+  ): ShopProfile {
     const allShops = this.getAllShops();
     const newShopId = customId || `shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -200,18 +204,22 @@ export const shopService = {
     allShops.push(newShop);
     if (typeof window !== "undefined") {
       localStorage.setItem(LOCAL_STORAGE_SHOPS_REGISTRY_KEY, JSON.stringify(allShops));
-      // Auto-set the active auth user session to the newly registered merchant
-      const sessionUser = {
-        id: `usr-${newShop.id}`,
-        email: newShop.email,
-        name: newShop.ownerName,
-        shopId: newShop.id,
-        createdAt: newShop.createdAt,
-      };
-      localStorage.setItem("sellora_auth_user", JSON.stringify(sessionUser));
+      if (activateSession) {
+        // Auto-set the active auth user session to the newly registered merchant
+        const sessionUser = {
+          id: `usr-${newShop.id}`,
+          email: newShop.email,
+          name: newShop.ownerName,
+          shopId: newShop.id,
+          createdAt: newShop.createdAt,
+        };
+        localStorage.setItem("sellora_auth_user", JSON.stringify(sessionUser));
+      }
     }
 
-    this.saveShop(newShop);
+    if (activateSession) {
+      this.saveShop(newShop);
+    }
     notifyDataRefresh("all", { newShopCreated: true, shopId: newShop.id });
     return newShop;
   },

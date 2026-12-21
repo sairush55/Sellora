@@ -2,23 +2,22 @@
 
 import React, { useState } from "react";
 import { useShop } from "@/hooks/useShop";
-import { ReportType, ReportDefinition, DateRange } from "@/types/analytics";
+import { ReportType, ReportDefinition } from "@/types/analytics";
 import { analyticsService } from "@/services/analyticsService";
 import { reportExportService } from "@/services/reportExportService";
 import { ReportModal } from "@/components/analytics/ReportModal";
 import { Button } from "@/components/ui/Button";
-import { formatINR } from "@/lib/utils";
+import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
 import {
   FileSpreadsheet,
   Printer,
   FileText,
   Calendar,
   Layers,
-  ArrowUpRight,
   TrendingUp,
   Package,
   Boxes,
-  Download,
   Eye,
 } from "lucide-react";
 
@@ -124,29 +123,20 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-200/80">
-        <div>
-          <h1 className="text-xl font-extrabold text-charcoal-950 tracking-tight">
-            Financial & Inventory Reports
-          </h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Export certified spreadsheets and printable summaries generated from raw database records
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Financial & Inventory Reports"
+        description="Export spreadsheets and printable summaries generated from your shop records"
+        actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => handleExportCSV("monthly_sales", "this_month")}
-            className="text-xs font-semibold gap-1.5"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            Export Monthly (CSV)
+            <FileSpreadsheet strokeWidth={1.5} className="w-4 h-4 text-[#16A34A]" />
+            <span>Export Monthly (CSV)</span>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Reports Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -156,58 +146,55 @@ export default function ReportsPage() {
           return (
             <div
               key={cfg.type}
-              className="bg-white rounded-xl border border-zinc-200/80 p-4 sm:p-5 shadow-2xs hover:border-zinc-300 transition-all flex flex-col justify-between"
+              className="surface-card p-5 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="w-9 h-9 rounded-xl bg-zinc-100 text-charcoal-900 flex items-center justify-center">
-                    <Icon className="w-4 h-4" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center">
+                    <Icon strokeWidth={1.5} className="w-5 h-5" />
                   </div>
-                  <span className="text-[10px] uppercase font-mono font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
-                    {cfg.badge}
-                  </span>
+                  <Badge variant="neutral">{cfg.badge}</Badge>
                 </div>
 
-                <h3 className="text-sm font-bold text-charcoal-950 mt-3">
+                <h2 className="text-base font-bold text-[#0F172A] mt-3.5">
                   {cfg.title}
-                </h3>
-                <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                </h2>
+                <p className="text-sm text-[#475569] mt-1 leading-relaxed">
                   {cfg.description}
                 </p>
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-4 mt-4 border-t border-zinc-100 flex items-center justify-between gap-2">
+              <div className="pt-4 mt-4 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => handlePreview(cfg.type, cfg.defaultPreset)}
-                  className="text-xs font-medium gap-1 flex-1"
+                  className="flex-1"
                 >
-                  <Eye className="w-3 h-3" />
-                  Preview
+                  <Eye strokeWidth={1.5} className="w-4 h-4" />
+                  <span>Preview</span>
                 </Button>
 
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => handleExportCSV(cfg.type, cfg.defaultPreset)}
-                  className="text-xs font-medium gap-1 text-emerald-700 hover:text-emerald-800"
+                  className="text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]/50"
                   title="Export CSV"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                  CSV
+                  <FileSpreadsheet strokeWidth={1.5} className="w-4 h-4" />
+                  <span>CSV</span>
                 </Button>
 
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => handlePrint(cfg.type, cfg.defaultPreset)}
-                  className="text-xs font-medium gap-1"
                   title="Print / Save PDF"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  PDF
+                  <Printer strokeWidth={1.5} className="w-4 h-4" />
+                  <span>PDF</span>
                 </Button>
               </div>
             </div>

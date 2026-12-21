@@ -72,7 +72,7 @@ export function ProductPerformanceTable({
                 : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
-            <Award className="w-3 h-3 text-amber-600" />
+            <Award className="w-3 h-3 text-[#2563EB]" />
             Top Selling
           </button>
 

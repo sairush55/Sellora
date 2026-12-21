@@ -55,6 +55,7 @@ export interface Sale {
   paymentSplit?: PaymentSplit;
   paidAmount?: number;
   creditAmount?: number;
+  customerId?: string;
   customerName?: string;
   customerPhone?: string;
   status: SaleStatus;
@@ -84,6 +85,7 @@ export interface ProcessSaleInput {
   paymentMethod: PaymentMethod;
   paymentSplit?: PaymentSplit;
   paidAmount?: number; // Used for partial Udhar payments
+  customerId?: string;
   customerName?: string;
   customerPhone?: string;
   notes?: string;

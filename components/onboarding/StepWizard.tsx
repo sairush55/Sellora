@@ -61,21 +61,21 @@ export function StepWizard() {
                   <div
                     className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition-all ${
                       isCompleted
-                        ? "bg-brand-600 text-white"
+                        ? "bg-[#2563EB] text-white"
                         : isCurrent
-                        ? "bg-charcoal-900 text-white ring-4 ring-zinc-200"
-                        : "bg-zinc-100 text-zinc-400 border border-zinc-200"
+                        ? "bg-[#0F172A] text-white ring-4 ring-[#E2E8F0]"
+                        : "bg-white text-[#475569] border border-[#E2E8F0]"
                     }`}
                   >
                     {isCompleted ? <Check className="w-4 h-4 stroke-[3]" /> : s.number}
                   </div>
                   <span
-                    className={`mt-2 text-[11px] font-semibold tracking-tight ${
+                    className={`mt-2 text-xs tracking-tight ${
                       isCurrent
-                        ? "text-charcoal-900 font-bold"
+                        ? "text-[#0F172A] font-bold"
                         : isCompleted
-                        ? "text-zinc-600"
-                        : "text-zinc-400"
+                        ? "text-[#0F172A] font-medium"
+                        : "text-[#475569]"
                     }`}
                   >
                     {s.title}
@@ -85,7 +85,7 @@ export function StepWizard() {
                 {idx < steps.length - 1 && (
                   <div
                     className={`h-[2px] flex-1 mx-3 mb-6 transition-colors ${
-                      currentStep > s.number ? "bg-brand-500" : "bg-zinc-200"
+                      currentStep > s.number ? "bg-[#2563EB]" : "bg-[#E2E8F0]"
                     }`}
                   />
                 )}

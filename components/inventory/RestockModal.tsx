@@ -150,7 +150,7 @@ export function RestockModal({
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-zinc-100">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-charcoal-900 text-brand-400 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center">
               <PackagePlus className="w-4 h-4" />
             </div>
             <div>
@@ -183,7 +183,7 @@ export function RestockModal({
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <PackagePlus className="w-3.5 h-3.5 text-brand-600" />
+            <PackagePlus className="w-3.5 h-3.5 text-[#2563EB]" />
             Receive Stock (Restock)
           </button>
           <button
@@ -197,7 +197,7 @@ export function RestockModal({
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <Sliders className="w-3.5 h-3.5 text-amber-600" />
+            <Sliders className="w-3.5 h-3.5 text-[#EA580C]" />
             Manual Stock Adjustment
           </button>
         </div>
@@ -229,8 +229,8 @@ export function RestockModal({
           {activeTab === "RESTOCK" && (
             <form onSubmit={handleSubmitRestock} className="space-y-4">
               {/* Restock Calculation Card (Formula: 40 + 60 = 100) */}
-              <div className="p-4 rounded-xl bg-brand-50/50 border border-brand-200/80 space-y-2">
-                <span className="text-[10px] uppercase tracking-wider font-bold text-brand-800">
+              <div className="p-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] space-y-2">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[#1D4ED8]">
                   Stock Equation Preview
                 </span>
                 <div className="flex flex-wrap items-center justify-between text-xs sm:text-sm font-mono gap-2">
@@ -240,15 +240,15 @@ export function RestockModal({
                       {currentStock} {activeProduct.unit}
                     </span>
                   </div>
-                  <span className="text-brand-600 font-bold text-base">+</span>
+                  <span className="text-[#2563EB] font-bold text-base">+</span>
                   <div>
                     <span className="text-zinc-500 block text-[10px]">Received Qty</span>
-                    <span className="font-bold text-brand-700">
+                    <span className="font-bold text-[#1D4ED8]">
                       {restockQty || 0} {activeProduct.unit}
                     </span>
                   </div>
-                  <span className="text-brand-600 font-bold text-base">=</span>
-                  <div className="bg-white px-3 py-1.5 rounded-lg border border-brand-200 shadow-2xs">
+                  <span className="text-[#2563EB] font-bold text-base">=</span>
+                  <div className="bg-white px-3 py-1.5 rounded-lg border border-[#BFDBFE] shadow-2xs">
                     <span className="text-zinc-400 block text-[10px]">New Inventory</span>
                     <span className="font-bold text-emerald-700 text-base">
                       {newStockAfterRestock} {activeProduct.unit}
@@ -341,8 +341,8 @@ export function RestockModal({
           {activeTab === "MANUAL_ADJUSTMENT" && (
             <form onSubmit={handleSubmitAdjustment} className="space-y-4">
               {/* Adjustment Calculation Card */}
-              <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-2">
-                <span className="text-[10px] uppercase tracking-wider font-bold text-amber-800">
+              <div className="p-4 rounded-xl bg-[#FFEDD5]/70 border border-[#FED7AA] space-y-2">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[#C2410C]">
                   Adjustment Variance
                 </span>
                 <div className="flex items-center justify-between text-xs sm:text-sm font-mono">
@@ -359,7 +359,7 @@ export function RestockModal({
                       {newStock} {activeProduct.unit}
                     </span>
                   </div>
-                  <div className="bg-white px-3 py-1.5 rounded-lg border border-amber-200 shadow-2xs">
+                  <div className="bg-white px-3 py-1.5 rounded-lg border border-[#FED7AA] shadow-2xs">
                     <span className="text-zinc-400 block text-[10px]">Discrepancy</span>
                     <span
                       className={`font-bold ${

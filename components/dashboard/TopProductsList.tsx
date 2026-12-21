@@ -24,10 +24,10 @@ export function TopProductsList() {
 
   return (
     <Card className="flex flex-col justify-between">
-      <CardHeader className="pb-3 border-b border-[#ECECE6]">
+      <CardHeader className="pb-3 border-b border-[#E2E8F0]">
         <div className="flex items-center justify-between gap-2">
           <CardTitle>{t.dashboard.fastMoving}</CardTitle>
-          <span className="text-xs font-medium text-[#5F6368] bg-[#FAFAF7] border border-[#ECECE6] px-2.5 py-0.5 rounded-full">
+          <span className="text-xs font-medium text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-0.5 rounded-full">
             Last 30 days
           </span>
         </div>
@@ -46,28 +46,28 @@ export function TopProductsList() {
             />
           </div>
         ) : (
-          <div className="divide-y divide-[#ECECE6]">
+          <div className="divide-y divide-[#E2E8F0]">
             {topList.map((p, idx) => (
               <div
                 key={p.productId}
-                className="flex items-center justify-between px-5 py-3.5 hover:bg-[#FAFAF7]/80 transition-colors"
+                className="flex items-center justify-between px-5 py-3.5 hover:bg-[#F8FAFC]/80 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-xs font-semibold text-[#5F6368] w-5 text-center tabular-nums">
+                  <span className="text-xs font-semibold text-[#475569] w-5 text-center tabular-nums">
                     #{idx + 1}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#1A1A1A] truncate max-w-[190px]">
+                    <p className="text-sm font-semibold text-[#0F172A] truncate max-w-[190px]">
                       {p.productName}
                     </p>
-                    <p className="text-xs text-[#5F6368] truncate tabular-nums">
+                    <p className="text-xs text-[#475569] truncate tabular-nums">
                       {p.categoryName} • Margin {p.marginPct}%
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0 tabular-nums">
-                  <p className="text-sm font-semibold text-[#1A1A1A]">
+                  <p className="text-sm font-semibold text-[#0F172A]">
                     {formatINR(p.revenue)}
                   </p>
                   <p className="text-xs text-[#16A34A] font-medium">

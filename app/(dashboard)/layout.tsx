@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
@@ -14,12 +14,34 @@ export default function DashboardLayout({
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isSidebarHidden, setIsSidebarHidden] = useState(false);
+
+  useEffect(() => {
+    try {
+      setIsSidebarHidden(localStorage.getItem("sellora_sidebar_hidden") === "true");
+    } catch {}
+  }, []);
+
+  const toggleSidebarHidden = () => {
+    setIsSidebarHidden((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("sellora_sidebar_hidden", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen flex bg-[#FAFAF7] text-[#1A1A1A] antialiased">
-        {/* Desktop Sidebar */}
-        <Sidebar className="hidden md:flex sticky top-0 shrink-0" />
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] antialiased">
+        {/* Full-Width Top Header with Top-Left Menu Toggle & Brand */}
+        <Header
+          onMobileMenuToggle={() => setIsMobileMenuOpen(true)}
+          onDesktopSidebarToggle={toggleSidebarHidden}
+          isSidebarHidden={isSidebarHidden}
+          onOpenSearch={() => setIsCommandOpen(true)}
+        />
 
         {/* Mobile slide-over drawer & 4-item bottom tab bar */}
         <MobileNav
@@ -35,14 +57,16 @@ export default function DashboardLayout({
           onClose={() => setIsCommandOpen(false)}
         />
 
-        <div className="flex-1 flex flex-col min-w-0">
-          <Header
-            onMobileMenuToggle={() => setIsMobileMenuOpen(true)}
-            onOpenSearch={() => setIsCommandOpen(true)}
-          />
+        <div className="flex-1 flex min-w-0">
+          {/* Desktop Menu Sidebar attached directly beneath the Top-Left Toggle */}
+          {!isSidebarHidden && (
+            <Sidebar className="hidden md:flex sticky top-16 h-[calc(100vh-4rem)] shrink-0" />
+          )}
 
-          <main className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 pb-24 md:pb-10 w-full min-w-0">
-            <div className="max-w-7xl mx-auto space-y-6">{children}</div>
+          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-12">
+            <div className={`${isSidebarHidden ? "max-w-[1440px]" : "max-w-[1200px]"} mx-auto space-y-6 transition-all duration-200`}>
+              {children}
+            </div>
           </main>
         </div>
       </div>

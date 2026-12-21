@@ -73,9 +73,9 @@ export function OfflineManager({ children }: { children: React.ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="sticky top-0 z-50 w-full bg-[#FEF9C3] border-b border-[#eab308] text-[#1A1A1A] px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 text-center"
+          className="sticky top-0 z-50 w-full bg-[#EFF6FF] border-b border-[#2563EB] text-[#0F172A] px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 text-center"
         >
-          <WifiOff strokeWidth={1.5} className="w-4 h-4 text-[#713F12] shrink-0" aria-hidden="true" />
+          <WifiOff strokeWidth={1.5} className="w-4 h-4 text-[#1D4ED8] shrink-0" aria-hidden="true" />
           <span>
             <strong className="font-semibold">{t.offline.bannerTitle}</strong>{" "}
             {t.offline.bannerBody}

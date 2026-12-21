@@ -8,6 +8,9 @@ import { productService } from "@/services/productService";
 import { supplierService } from "@/services/supplierService";
 import { ReordersTable } from "@/components/intelligence/ReordersTable";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
+import { CountUp } from "@/components/ui/CountUp";
 import { formatINR } from "@/lib/utils";
 import {
   RotateCw,
@@ -16,8 +19,6 @@ import {
   FileSpreadsheet,
   Truck,
   Wallet,
-  Clock,
-  CheckCircle2,
 } from "lucide-react";
 
 export default function ReordersQueuePage() {
@@ -114,116 +115,58 @@ export default function ReordersQueuePage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-200/80">
-        <div>
-          <h1 className="text-2xl font-bold text-zinc-900 tracking-tight">
-            Reorder List
-          </h1>
-          <p className="text-sm text-zinc-500 mt-0.5">
-            Products you should reorder soon — based on your sales speed and current stock
-          </p>
-        </div>
+      <PageHeader
+        title="Reorder List"
+        description="Products you should reorder soon — based on your sales speed and current stock"
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPOCSV}
+              disabled={actionableOrders.length === 0}
+            >
+              <FileSpreadsheet strokeWidth={1.5} className="w-4 h-4 text-[#16A34A]" />
+              <span>Export to CSV</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRefreshKey((k) => k + 1)}
+            >
+              <RotateCw strokeWidth={1.5} className="w-4 h-4" />
+              <span>Refresh</span>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportPOCSV}
-            disabled={actionableOrders.length === 0}
-            className="text-xs font-semibold gap-1.5"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            Export to CSV
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setRefreshKey((k) => k + 1)}
-            className="text-xs font-semibold gap-1"
-          >
-            <RotateCw className="w-3 h-3" />
-            Refresh
-          </Button>
-        </div>
-      </div>
-
-      {/* 2. Executive Reorder Metrics Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* Actionable Orders */}
-        <div className="bg-white rounded-xl border border-zinc-200/80 p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-              Replenishments Needed
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center">
-              <ShoppingBag className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-black font-mono text-charcoal-950 mt-2">
-            {actionableOrders.length}{" "}
-            <span className="text-xs font-normal text-zinc-400">SKUs</span>
-          </div>
-          <p className="text-[11px] text-zinc-500 mt-1">
-            Products at or below their calculated Reorder Point
-          </p>
-        </div>
-
-        {/* Critical Stockouts */}
-        <div className="bg-white rounded-xl border border-zinc-200/80 p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-              Critical Lead-Time Risks
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-red-50 text-red-700 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-black font-mono text-red-700 mt-2">
-            {criticalCount}{" "}
-            <span className="text-xs font-normal text-zinc-400">SKUs</span>
-          </div>
-          <p className="text-[11px] text-zinc-500 mt-1">
-            Days remaining is $\le$ supplier delivery lead time
-          </p>
-        </div>
-
-        {/* Estimated Procurement Capital */}
-        <div className="bg-white rounded-xl border border-zinc-200/80 p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-              Est. Procurement Capital
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <Wallet className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-black font-mono text-charcoal-950 mt-2">
-            {formatINR(totalProcurementCapital)}
-          </div>
-          <p className="text-[11px] text-zinc-500 mt-1">
-            Total capital required for recommended order quantities
-          </p>
-        </div>
-
-        {/* Suppliers to Dispatch */}
-        <div className="bg-white rounded-xl border border-zinc-200/80 p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-              Vendors to Contact
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
-              <Truck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-black font-mono text-charcoal-950 mt-2">
-            {distinctSuppliersCount}{" "}
-            <span className="text-xs font-normal text-zinc-400">suppliers</span>
-          </div>
-          <p className="text-[11px] text-zinc-500 mt-1">
-            Suppliers linked to pending procurement batches
-          </p>
-        </div>
+      {/* Executive Reorder Metrics Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Replenishments Needed"
+          value={<CountUp value={actionableOrders.length} formatter={(v) => `${Math.round(v)} items`} />}
+          subtitle="At or below reorder level"
+          icon={<ShoppingBag strokeWidth={1.5} className="w-4 h-4 text-[#2563EB]" />}
+        />
+        <StatCard
+          title="Critical Lead-Time Risks"
+          value={<CountUp value={criticalCount} formatter={(v) => `${Math.round(v)} items`} />}
+          subtitle="Days left <= supplier lead time"
+          icon={<AlertTriangle strokeWidth={1.5} className="w-4 h-4 text-[#DC2626]" />}
+        />
+        <StatCard
+          title="Est. Procurement Capital"
+          value={<CountUp value={totalProcurementCapital} formatter={(v) => formatINR(Math.round(v))} />}
+          subtitle="Required for suggested order quantities"
+          icon={<Wallet strokeWidth={1.5} className="w-4 h-4 text-[#16A34A]" />}
+        />
+        <StatCard
+          title="Vendors to Contact"
+          value={<CountUp value={distinctSuppliersCount} formatter={(v) => `${Math.round(v)} suppliers`} />}
+          subtitle="Linked to pending restock batches"
+          icon={<Truck strokeWidth={1.5} className="w-4 h-4 text-[#0F172A]" />}
+        />
       </div>
 
       {/* Interactive Recommendations Table */}

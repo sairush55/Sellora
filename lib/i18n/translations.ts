@@ -79,6 +79,7 @@ const rawEn = {
       heroHeadlineEnd: "for your shop.",
       heroSubline:
         "Create customer bills fast, update stock automatically, and see what to reorder next.",
+      heroTrustLine: "Free early access • Works on phone & desktop • No card required",
       howEyebrow: "How It Works",
       howTitle: "Three simple steps from bill to restock.",
       step1Title: "Add your products",
@@ -92,7 +93,7 @@ const rawEn = {
       featBillingTag: "Billing",
       featBillingTitle: "Simple Counter Billing",
       featBillingDesc:
-        "Search items by name or SKU, take Cash, UPI, or Card, add optional GST, and print or download receipts.",
+        "Search items, take Cash, UPI, Split (Cash+UPI), or Udhar credit, add optional GST, and share on WhatsApp.",
       featStockTag: "Stock",
       featStockTitle: "Automatic Stock Updates",
       featStockDesc: "Every completed bill deducts sold items automatically and logs the stock change.",
@@ -128,7 +129,7 @@ const rawEn = {
           "Yes. SELLORA is free to use during early access so shopkeepers can try billing, stock tracking, and reorder suggestions with no card required. Any future paid plans will be shared clearly beforehand.",
         dataQ: "How is my shop's data stored?",
         dataA:
-          "Your login is handled with Supabase Auth. Inside the app, your shop's products, bills, and supplier records are kept separately for your shop ID in your browser's local storage. Clearing browser data removes local records, so you can export CSV backups anytime.",
+          "Accounts can sign in via optional Supabase Auth or browser-saved login. Your shop's products, bills, Udhar ledger, and suppliers are stored separately by shop ID in your browser's local storage. Export CSV backups anytime.",
         offlineQ: "What happens if the internet goes off?",
         offlineA:
           "SELLORA caches visited pages in your browser via its offline Service Worker. Counter billing and stock updates continue working offline in your browser, while reading new PDF bills and signing in require internet.",
@@ -184,6 +185,13 @@ const rawEn = {
       fastMoving: "Fast-Moving Items",
       slowMoving: "Slow-Moving Stock",
       shopNotes: "Shop Notes",
+      recentBills: "Recent Bills",
+      recentBillsDesc: "Latest counter bills and payments",
+      viewAll: "View All",
+      noBillsYet: "No bills yet",
+      noBillsDesc: "Create your first counter bill in POS to see recent transactions here.",
+      createFirstBill: "Create First Bill",
+      walkIn: "Walk-in",
     },
     inventory: {
       title: "Inventory",
@@ -222,7 +230,7 @@ const rawEn = {
       udharCredit: "Udhar (Credit)",
       other: "Other",
       grandTotal: "Grand Total",
-      completeSale: "Complete Sale",
+      completeSale: "Pay",
       savingBill: "Saving Bill...",
       toastSaved: "Bill saved & stock updated",
       reviewAndPay: "Review Bill & Pay",
@@ -305,6 +313,7 @@ export const translations: Record<LanguageCode, TranslationDict> = {
       heroHeadlineEnd: "नियंत्रण।",
       heroSubline:
         "ग्राहक बिल जल्दी बनाएं, हर बिक्री पर स्टॉक अपने-आप घटाएं, और समय पर नया ऑर्डर जानें।",
+      heroTrustLine: "शुरुआती उपयोग ₹0 मुफ़्त • फ़ोन और कंप्यूटर दोनों पर • कोई कार्ड नहीं",
       howEyebrow: "यह कैसे काम करता है",
       howTitle: "बिल से रीस्टॉक तक 3 आसान कदम।",
       step1Title: "अपने प्रोडक्ट जोड़ें",
@@ -318,7 +327,7 @@ export const translations: Record<LanguageCode, TranslationDict> = {
       featBillingTag: "बिलिंग",
       featBillingTitle: "आसान काउंटर बिलिंग",
       featBillingDesc:
-        "नाम या कोड से सामान खोजें, कैश, UPI या कार्ड लें, वैकल्पिक GST जोड़ें और रसीद प्रिंट करें।",
+        "नाम या कोड से सामान चुनें, कैश, UPI, Split (कैश+UPI) या उधार बिल बनाएं, वैकल्पिक GST जोड़ें और WhatsApp पर भेजें।",
       featStockTag: "स्टॉक",
       featStockTitle: "अपने-आप स्टॉक अपडेट",
       featStockDesc: "हर पूरे हुए बिल के बाद बिका हुआ माल अपने-आप स्टॉक से घट जाता है।",
@@ -353,7 +362,7 @@ export const translations: Record<LanguageCode, TranslationDict> = {
           "हाँ। अर्ली एक्सेस के दौरान SELLORA पूरी तरह मुफ़्त है ताकि दुकानदार बिना कार्ड के बिलिंग और स्टॉक जांच सकें।",
         dataQ: "मेरी दुकान का डेटा कैसे सुरक्षित रहता है?",
         dataA:
-          "आपका लॉगिन Supabase Auth से चलता है और आपकी दुकान के प्रोडक्ट व बिल इस ब्राउज़र की लोकल स्टोरेज में आपकी शॉप ID के तहत अलग रखे जाते हैं। CSV बैकअप कभी भी ले सकते हैं।",
+          "खाते वैकल्पिक Supabase Auth या ब्राउज़र लॉगिन से चलते हैं, और आपकी दुकान के प्रोडक्ट, बिल व उधार डेटा आपकी शॉप ID के तहत इस ब्राउज़र की लोकल स्टोरेज में अलग रखे जाते हैं। CSV बैकअप कभी भी ले सकते हैं।",
         offlineQ: "अगर इंटरनेट बंद हो जाए तो क्या होगा?",
         offlineA:
           "SELLORA सर्विस वर्कर की मदद से देखे गए पेजों को ब्राउज़र में सेव रखता है। ऑफ़लाइन में भी काउंटर बिलिंग और स्टॉक अपडेट काम करते हैं; नई PDF पढ़ने और लॉगिन के लिए इंटरनेट चाहिए।",
@@ -408,6 +417,13 @@ export const translations: Record<LanguageCode, TranslationDict> = {
       fastMoving: "तेज़ी से बिकने वाले सामान",
       slowMoving: "धीमा स्टॉक",
       shopNotes: "दुकान संकेत",
+      recentBills: "हाल के बिल",
+      recentBillsDesc: "नवीनतम काउंटर बिल और भुगतान",
+      viewAll: "सभी देखें",
+      noBillsYet: "अभी कोई बिल नहीं",
+      noBillsDesc: "हाल के बिल देखने के लिए POS में पहला बिल बनाएं।",
+      createFirstBill: "पहला बिल बनाएं",
+      walkIn: "वॉक-इन",
     },
     inventory: {
       title: "इन्वेंटरी / स्टॉक",
@@ -524,6 +540,7 @@ export const translations: Record<LanguageCode, TranslationDict> = {
       heroHeadlineEnd: "నిర్వహణ.",
       heroSubline:
         "కస్టమర్ బిల్లులు వేగంగా వేయండి, ప్రతి అమ్మకంలో స్టాక్ ఆటోమేటిక్‌గా తగ్గించండి, తక్కువైన వస్తువులను వెంటనే తెలుసుకోండి.",
+      heroTrustLine: "ప్రారంభ వినియోగం ఉచితం • ఫోన్ & డెస్క్‌టాప్‌లో పనిచేస్తుంది • కార్డు అవసరం లేదు",
       howEyebrow: "ఎలా పనిచేస్తుంది",
       howTitle: "బిల్లు నుండి రీస్టాక్ వరకు 3 సులభమైన దశలు.",
       step1Title: "మీ వస్తువులు జోడించండి",
@@ -537,7 +554,7 @@ export const translations: Record<LanguageCode, TranslationDict> = {
       featBillingTag: "బిల్లింగ్",
       featBillingTitle: "సులభమైన కౌంటర్ బిల్లింగ్",
       featBillingDesc:
-        "పేరు లేదా కోడ్‌తో వెతకండి, క్యాష్/UPI/కార్డు తీసుకోండి, ఐచ్ఛిక GST కలిపి రసీదు ప్రింట్ చేయండి.",
+        "పేరు లేదా కోడ్‌తో వెతకండి, క్యాష్, UPI, Split (క్యాష్+UPI) లేదా ఉధార్ బిల్లు వేయండి, ఐచ్ఛిక GST కలిపి WhatsApp‌లో పంపండి.",
       featStockTag: "స్టాక్",
       featStockTitle: "ఆటోమేటిక్ స్టాక్ అప్‌డేట్",
       featStockDesc: "ప్రతి బిల్లు పూర్తయ్యాక అమ్మిన వస్తువులు స్టాక్ నుండి ఆటోమేటిక్‌గా తగ్గుతాయి.",
@@ -572,7 +589,7 @@ export const translations: Record<LanguageCode, TranslationDict> = {
           "అవును. ఎర్లీ యాక్సెస్‌లో బిల్లింగ్, స్టాక్ మరియు రీఆర్డర్ ఫీచర్లు ఎటువంటి కార్డు లేకుండా ఉచితంగా వాడవచ్చు.",
         dataQ: "నా షాప్ డేటా ఎలా భద్రపరచబడుతుంది?",
         dataA:
-          "మీ లాగిన్ Supabase Auth ద్వారా జరుగుతుంది, అలాగే వస్తువులు మరియు బిల్లులు మీ బ్రౌజర్ లోకల్ స్టోరేజ్‌లో మీ షాప్ ID కింద విడిగా సేవ్ అవుతాయి. ఎప్పుడైనా CSV బ్యాకప్ తీసుకోవచ్చు.",
+          "ఖాతాలు ఐచ్ఛిక Supabase Auth లేదా బ్రౌజర్ లాగిన్‌తో పనిచేస్తాయి, అలాగే మీ షాప్ వస్తువులు, బిల్లులు మరియు ఉధార్ వివరాలు మీ షాప్ ID కింద బ్రౌజర్ లోకల్ స్టోరేజ్‌లో విడిగా సేవ్ అవుతాయి. ఎప్పుడైనా CSV బ్యాకప్ తీసుకోవచ్చు.",
         offlineQ: "ఇంటర్నెట్ ఆగిపోతే ఏమవుతుంది?",
         offlineA:
           "SELLORA సర్వీస్ వర్కర్ ద్వారా సందర్శించిన పేజీలను బ్రౌజర్‌లో సేవ్ చేస్తుంది. ఇంటర్నెట్ లేకపోయినా కౌంటర్ బిల్లింగ్ మరియు స్టాక్ అప్‌డేట్స్ పనిచేస్తాయి; PDF బిల్లు చదవడం మరియు సైన్-ఇన్‌కు ఇంటర్నెట్ అవసరం.",
@@ -627,6 +644,13 @@ export const translations: Record<LanguageCode, TranslationDict> = {
       fastMoving: "వేగంగా అమ్ముడయ్యేవి",
       slowMoving: "నెమ్మదిగా అమ్ముడయ్యేవి",
       shopNotes: "షాప్ గమనికలు",
+      recentBills: "ఇటీవలి బిల్లులు",
+      recentBillsDesc: "తాజా కౌంటర్ బిల్లులు మరియు చెల్లింపులు",
+      viewAll: "అన్నీ చూడండి",
+      noBillsYet: "ఇంకా బిల్లులు లేవు",
+      noBillsDesc: "ఇటీవలి లావాదేవీలను చూడటానికి POSలో మొదటి బిల్లు వేయండి.",
+      createFirstBill: "మొదటి బిల్లు వేయండి",
+      walkIn: "వాక్-ఇన్",
     },
     inventory: {
       title: "స్టాక్ / ఇన్వెంటరీ",

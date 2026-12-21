@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { SelloraLogo } from "@/components/branding/SelloraLogo";
 import { useShop } from "@/hooks/useShop";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -86,28 +85,21 @@ export function Sidebar({ className = "" }: { className?: string }) {
     <aside
       aria-label="Sidebar navigation"
       className={cn(
-        "flex h-screen w-64 flex-col border-r border-[#ECECE6] bg-white select-none",
+        "flex h-[calc(100vh-4rem)] w-64 flex-col border-r border-[#E2E8F0] bg-white select-none",
         className
       )}
     >
-      {/* Brand Header */}
-      <div className="flex h-16 items-center px-5 border-b border-[#ECECE6]">
-        <Link href="/dashboard" className="inline-flex items-center min-h-[44px]" aria-label="SELLORA dashboard">
-          <SelloraLogo size="sm" showTagline={false} />
-        </Link>
-      </div>
-
       {/* Active Shop Badge */}
-      <div className="px-3 pt-3 pb-2">
-        <div className="flex items-center gap-2.5 rounded-2xl border border-[#ECECE6] bg-[#FAFAF7] p-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eab308] text-[#1A1A1A] shrink-0">
+      <div className="px-3 pt-3.5 pb-2">
+        <div className="flex items-center gap-2.5 p-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2563EB] text-white shrink-0">
             <Store strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#1A1A1A] truncate">
+            <p className="text-xs font-bold text-[#0F172A] truncate">
               {shop?.name || "Your Shop"}
             </p>
-            <p className="text-[11px] text-[#5F6368] truncate">
+            <p className="text-[11px] text-[#475569] truncate">
               {merchantName} • ₹ INR
             </p>
           </div>
@@ -119,7 +111,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
         {navSections.map((section, idx) => (
           <div key={idx} className="space-y-1">
             {section.title && (
-              <p className="px-3 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[#5F6368]">
+              <p className="px-3 pt-1 text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 {section.title}
               </p>
             )}
@@ -136,10 +128,10 @@ export function Sidebar({ className = "" }: { className?: string }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "group flex items-center justify-between rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors",
+                    "group flex items-center justify-between px-3 rounded-xl min-h-[44px] text-sm font-medium transition-colors",
                     isActive
-                      ? "bg-[#FEF9C3] text-[#1A1A1A] font-semibold"
-                      : "text-[#5F6368] hover:bg-[#FAFAF7] hover:text-[#1A1A1A]"
+                      ? "bg-[#EFF6FF] text-[#1D4ED8] font-bold"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -147,7 +139,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
                       strokeWidth={1.5}
                       className={cn(
                         "w-4 h-4 shrink-0 transition-colors",
-                        isActive ? "text-[#1A1A1A]" : "text-[#5F6368] group-hover:text-[#1A1A1A]"
+                        isActive ? "text-[#2563EB]" : "text-[#475569] group-hover:text-[#0F172A]"
                       )}
                       aria-hidden="true"
                     />
@@ -155,7 +147,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
                   </div>
 
                   {item.badge && (
-                    <span className="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#eab308] text-[#1A1A1A]">
+                    <span className="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#2563EB] text-white">
                       {item.badge}
                     </span>
                   )}
@@ -167,17 +159,17 @@ export function Sidebar({ className = "" }: { className?: string }) {
       </nav>
 
       {/* User Footer */}
-      <div className="p-3 border-t border-[#ECECE6]">
-        <div className="flex items-center justify-between gap-2 rounded-xl p-2 bg-[#FAFAF7] border border-[#ECECE6]">
+      <div className="p-3 border-t border-[#E2E8F0]">
+        <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-8 w-8 rounded-full bg-[#1A1A1A] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 rounded-full bg-[#0F172A] text-white font-bold text-xs flex items-center justify-center shrink-0">
               {merchantName ? merchantName[0].toUpperCase() : "M"}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#1A1A1A] truncate">
+              <p className="text-xs font-bold text-[#0F172A] truncate">
                 {merchantName}
               </p>
-              <p className="text-[11px] text-[#5F6368] truncate">
+              <p className="text-[11px] text-[#475569] truncate">
                 {shop?.name || "Shop"}
               </p>
             </div>
@@ -187,7 +179,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
             onClick={() => logout()}
             aria-label="Sign out"
             title="Sign out"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5F6368] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 rounded-xl transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 rounded-xl transition-colors cursor-pointer"
           >
             <LogOut strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
           </button>

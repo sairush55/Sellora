@@ -5,7 +5,7 @@ import { ShopSetupInput, BusinessType } from "@/types/shop";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
-import { Store, User, Phone, Mail, Globe, Clock, ArrowRight } from "lucide-react";
+import { Store, User, Phone, Mail, ArrowRight } from "lucide-react";
 
 interface ShopSetupFormProps {
   initialData?: Partial<ShopSetupInput>;
@@ -139,7 +139,7 @@ export function ShopSetupForm({ initialData, onSubmit, onSkip }: ShopSetupFormPr
           <button
             type="button"
             onClick={onSkip}
-            className="text-xs font-semibold text-zinc-400 hover:text-zinc-600 transition-colors"
+            className="min-h-[44px] px-3 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
           >
             Skip for now
           </button>

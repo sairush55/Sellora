@@ -16,9 +16,9 @@ export function LanguageSwitcher({
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-xl border border-[#ECECE6] bg-white px-2.5 min-h-[44px] ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 min-h-[44px] ${className}`}
     >
-      <Languages strokeWidth={1.5} className="w-4 h-4 text-[#5F6368] shrink-0" aria-hidden="true" />
+      <Languages strokeWidth={1.5} className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
       <label className="sr-only" htmlFor={compact ? "sellora-lang-compact" : "sellora-lang"}>
         Select app language
       </label>
@@ -27,7 +27,7 @@ export function LanguageSwitcher({
         value={lang}
         onChange={(e) => setLanguage(e.target.value as LanguageCode)}
         aria-label="Language selector"
-        className="bg-transparent text-xs sm:text-sm font-medium text-[#1A1A1A] focus:outline-none cursor-pointer pr-1 py-2"
+        className="bg-transparent text-xs sm:text-sm font-medium text-[#0F172A] focus:outline-none cursor-pointer pr-1 py-2"
       >
         {LANGUAGES.map((l) => (
           <option key={l.code} value={l.code}>

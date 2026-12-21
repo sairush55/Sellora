@@ -11,12 +11,13 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useRouter } from "next/navigation";
 import { Store, User, Phone, Mail, CheckCircle2, RotateCcw, LogOut, Trash2, Wifi, WifiOff, Languages } from "lucide-react";
 
 export default function SettingsPage() {
   const { shop, updateShop, resetToDemo } = useShop();
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const { t } = useLanguage();
   const { isOnline, offlineReady, swSupported } = useOffline();
   const router = useRouter();
@@ -41,19 +42,15 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="pb-3 border-b border-zinc-200/80">
-        <h1 className="text-xl font-extrabold text-charcoal-950 tracking-tight">
-          Shop & Terminal Settings
-        </h1>
-        <p className="text-xs text-zinc-500 mt-0.5">
-          Configure business metadata, currency defaults, and receipt parameters
-        </p>
-      </div>
+      <PageHeader
+        title="Shop & Terminal Settings"
+        description="Configure business details, app language, and receipt parameters"
+      />
 
       {savedNotice && (
-        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          Shop settings updated successfully.
+        <div className="p-3.5 rounded-xl bg-[#DCFCE7] border border-[#BBF7D0] text-xs text-[#15803D] font-semibold flex items-center gap-2">
+          <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-[#16A34A]" />
+          <span>Shop settings updated successfully.</span>
         </div>
       )}
 
@@ -62,7 +59,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
-              <Languages strokeWidth={1.5} className="w-4 h-4 text-[#1A1A1A]" aria-hidden="true" />
+              <Languages strokeWidth={1.5} className="w-4 h-4 text-[#0F172A]" aria-hidden="true" />
               <CardTitle>{t.settings.languageTitle}</CardTitle>
             </div>
             <CardDescription>{t.settings.languageDesc}</CardDescription>
@@ -219,15 +216,15 @@ export default function SettingsPage() {
       </form>
 
       {/* Reset All Data */}
-      <Card className="border-orange-200/80 bg-orange-50/10">
+      <Card className="border-[#FED7AA] bg-[#FFEDD5]/30">
         <CardContent className="p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h4 className="text-sm font-bold text-zinc-900 flex items-center gap-1.5">
-                <Trash2 className="w-4 h-4 text-orange-600" />
-                Reset All Data
+              <h4 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                <Trash2 strokeWidth={1.5} className="w-4 h-4 text-[#EA580C]" />
+                <span>Reset All Data</span>
               </h4>
-              <p className="text-xs text-zinc-500 mt-0.5">
+              <p className="text-xs text-[#475569] mt-0.5">
                 Permanently wipe all products, sales, inventory, categories and suppliers for every account on this browser. Cannot be undone.
               </p>
             </div>
@@ -237,19 +234,18 @@ export default function SettingsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setResetConfirm(true)}
-                className="text-xs border-orange-300 text-orange-700 hover:bg-orange-50 shrink-0"
+                className="border-[#FED7AA] text-[#9A3412] hover:bg-[#FFEDD5] shrink-0"
               >
-                <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-                Reset All Data
+                <Trash2 strokeWidth={1.5} className="w-4 h-4" />
+                <span>Reset All Data</span>
               </Button>
             ) : (
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs text-orange-700 font-semibold">Are you sure?</span>
+                <span className="text-xs text-[#9A3412] font-semibold">Are you sure?</span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setResetConfirm(false)}
-                  className="text-xs"
                 >
                   Cancel
                 </Button>
@@ -257,7 +253,6 @@ export default function SettingsPage() {
                   variant="danger"
                   size="sm"
                   onClick={() => {
-                    // Wipe every sellora_* key in localStorage
                     const keys: string[] = [];
                     for (let i = 0; i < localStorage.length; i++) {
                       const k = localStorage.key(i);
@@ -266,7 +261,6 @@ export default function SettingsPage() {
                     keys.forEach((k) => localStorage.removeItem(k));
                     router.push("/reset");
                   }}
-                  className="text-xs"
                 >
                   Yes, Reset Everything
                 </Button>
@@ -277,17 +271,17 @@ export default function SettingsPage() {
       </Card>
 
       {/* Account actions */}
-      <Card className="border-red-200/80 bg-red-50/10">
-        <CardContent className="p-5 flex items-center justify-between">
+      <Card className="border-[#FECACA] bg-[#FEE2E2]/25">
+        <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h4 className="text-sm font-bold text-zinc-900">Sign Out of Session</h4>
-            <p className="text-xs text-zinc-500">
+            <h4 className="text-sm font-bold text-[#0F172A]">Sign Out of Session</h4>
+            <p className="text-xs text-[#475569]">
               Disconnect active session on this terminal
             </p>
           </div>
-          <Button variant="danger" size="sm" onClick={() => logout()} className="text-xs">
-            <LogOut className="w-3.5 h-3.5 mr-1.5" />
-            Sign Out
+          <Button variant="danger" size="sm" onClick={() => logout()}>
+            <LogOut strokeWidth={1.5} className="w-4 h-4" />
+            <span>Sign Out</span>
           </Button>
         </CardContent>
       </Card>

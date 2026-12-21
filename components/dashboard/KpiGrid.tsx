@@ -52,7 +52,7 @@ export function KpiGrid() {
         change={comparison.hasPreviousData ? comparison.bills.percentChange : undefined}
         changeLabel="vs yesterday"
         subtitle={`Avg ${formatINR(kpis.avgBillValue)} per bill`}
-        icon={<Receipt strokeWidth={1.5} className="w-4 h-4 text-[#1A1A1A]" />}
+        icon={<Receipt strokeWidth={1.5} className="w-4 h-4 text-[#0F172A]" />}
       />
 
       <StatCard
@@ -68,7 +68,7 @@ export function KpiGrid() {
         title={t.dashboard.stockValue}
         value={<CountUp value={inventoryValue} formatter={(v) => formatINR(Math.round(v))} />}
         subtitle={`${products.length} catalog items`}
-        icon={<Boxes strokeWidth={1.5} className="w-4 h-4 text-[#1A1A1A]" />}
+        icon={<Boxes strokeWidth={1.5} className="w-4 h-4 text-[#0F172A]" />}
       />
     </div>
   );

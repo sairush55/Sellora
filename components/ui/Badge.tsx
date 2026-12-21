@@ -17,20 +17,20 @@ export function Badge({
     healthy: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
     warning: "bg-[#FFEDD5] text-[#C2410C] border-[#FED7AA]",
     critical: "bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]",
-    yellow: "bg-[#FEF9C3] text-[#713F12] border-[#FEF08A]",
-    info: "bg-blue-50 text-blue-800 border-blue-200",
-    neutral: "bg-[#FAFAF7] text-[#5F6368] border-[#ECECE6]",
-    outline: "border-[#ECECE6] text-[#1A1A1A] bg-white",
+    yellow: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
+    info: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
+    neutral: "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]",
+    outline: "border-[#E2E8F0] text-[#0F172A] bg-white",
   };
 
   const dotColors = {
     healthy: "bg-[#16A34A]",
     warning: "bg-[#EA580C]",
     critical: "bg-[#DC2626]",
-    yellow: "bg-[#eab308]",
-    info: "bg-blue-600",
-    neutral: "bg-[#5F6368]",
-    outline: "bg-[#5F6368]",
+    yellow: "bg-[#2563EB]",
+    info: "bg-[#2563EB]",
+    neutral: "bg-[#475569]",
+    outline: "bg-[#475569]",
   };
 
   return (

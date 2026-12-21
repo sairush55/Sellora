@@ -11,6 +11,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
 import { ReceiptModal } from "@/components/sales/ReceiptModal";
 import { formatINR } from "@/lib/utils";
 import {
@@ -218,61 +220,57 @@ export default function DailySummaryPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/80">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-charcoal-950 tracking-tight">
-              Busy Merchant Mode
-            </h1>
-            <Badge variant="healthy" dot>
-              High-Velocity Reconciliation
-            </Badge>
-          </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Turn end-of-day sales counts into live inventory deductions and consolidated accounting
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Link href="/sales/pos">
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              Switch to Counter POS
-            </Button>
-          </Link>
-          <Link href="/sales/history">
-            <Button variant="outline" size="sm" className="text-xs">
-              View All Invoices
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Busy Merchant Mode"
+        description="Turn end-of-day sales counts into automatic inventory deductions and sales records"
+        badge={
+          <Badge variant="healthy" dot>
+            End-of-Day Entry
+          </Badge>
+        }
+        actions={
+          <>
+            <Link href="/sales/pos">
+              <Button variant="outline" size="sm">
+                Switch to Counter POS
+              </Button>
+            </Link>
+            <Link href="/sales/history">
+              <Button variant="outline" size="sm">
+                View All Invoices
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
       {/* Purpose Callout Card */}
-      <div className="p-5 rounded-2xl bg-gradient-to-r from-charcoal-950 to-charcoal-900 text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-brand-400">
-            <Zap className="w-4 h-4" />
-            TOO BUSY TO RECORD EVERY SALE?
+      <div className="p-5 sm:p-6 rounded-[16px] bg-[#0F172A] text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#93C5FD]">
+            <Zap strokeWidth={1.5} className="w-4 h-4" />
+            <span>TOO BUSY TO RECORD EVERY SALE?</span>
           </div>
           <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
             Enter today&apos;s total sales in seconds.
           </h2>
-          <p className="text-xs text-zinc-300 max-w-xl leading-relaxed">
-            Record batch daily unit counts (e.g. Rice 42, Oil 25, Biscuits 67). SELLORA automatically
-            reconciles inventory, creates invoice audit records, and prevents duplicate submissions.
+          <p className="text-xs sm:text-sm text-[#D4D4D8] max-w-xl leading-relaxed">
+            Record daily item counts (for example: Rice 42, Oil 25, Biscuits 67). SELLORA updates your stock automatically and prevents duplicate entries for the same date.
           </p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="bg-charcoal-800/80 px-3.5 py-2 rounded-xl border border-zinc-700 text-right">
-            <span className="text-[10px] text-zinc-400 font-mono block">SELECT SUMMARY DATE</span>
+          <div className="bg-white/10 px-4 py-2.5 rounded-xl border border-white/15 text-right">
+            <label htmlFor="summary-date" className="text-[11px] uppercase tracking-wider text-[#D4D4D8] block mb-0.5">
+              Summary Date
+            </label>
             <input
+              id="summary-date"
               type="date"
               value={selectedDate}
               max={new Date().toISOString().split("T")[0]}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent font-mono text-xs font-bold text-white focus:outline-none cursor-pointer"
+              className="bg-transparent [color-scheme:dark] text-xs font-semibold text-white focus:outline-none cursor-pointer tabular-nums"
             />
           </div>
         </div>
@@ -280,18 +278,18 @@ export default function DailySummaryPage() {
 
       {/* DUPLICATE PROTECTION WARNING BANNER */}
       {existingSummary && !isEditMode && (
-        <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
+        <div className="p-4 rounded-[16px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <AlertTriangle strokeWidth={1.5} className="w-5 h-5 text-[#9A3412] shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-xs font-bold text-amber-950">
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 Sales summary already exists for this date.
               </h3>
-              <p className="text-xs text-amber-800 mt-0.5">
-                Summary for {selectedDate} has already been reconciled:{" "}
+              <p className="text-xs text-[#475569] mt-0.5 tabular-nums">
+                Summary for {selectedDate} has already been saved:{" "}
                 <strong>{existingSummary.totalItemsSold} items sold</strong> totaling{" "}
                 <strong>{formatINR(existingSummary.totalRevenue)}</strong> across{" "}
-                {existingSummary.items.length} SKUs.
+                {existingSummary.items.length} products.
               </p>
             </div>
           </div>
@@ -301,19 +299,17 @@ export default function DailySummaryPage() {
               variant="outline"
               size="sm"
               onClick={() => handleOpenReceipt(existingSummary)}
-              className="text-xs bg-white text-zinc-800 border-amber-300 hover:bg-amber-100"
             >
-              <Eye className="w-3.5 h-3.5 mr-1" />
-              View Summary
+              <Eye strokeWidth={1.5} className="w-4 h-4" />
+              <span>View Summary</span>
             </Button>
             <Button
               variant="primary"
               size="sm"
               onClick={() => setIsEditMode(true)}
-              className="text-xs font-semibold"
             >
-              <Edit2 className="w-3.5 h-3.5 mr-1" />
-              Edit Summary
+              <Edit2 strokeWidth={1.5} className="w-4 h-4" />
+              <span>Edit Summary</span>
             </Button>
           </div>
         </div>
@@ -322,23 +318,28 @@ export default function DailySummaryPage() {
       {/* Feedback Notice */}
       {feedback && (
         <div
-          className={`p-3 rounded-lg text-xs font-semibold flex items-center justify-between transition-all ${
+          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all ${
             feedback.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+              ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
               : feedback.type === "warning"
-              ? "bg-amber-50 text-amber-800 border border-amber-200"
-              : "bg-red-50 text-red-800 border border-red-200"
+              ? "bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]"
+              : "bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <AlertTriangle strokeWidth={1.5} className="w-4 h-4 shrink-0" />
             )}
             <span>{feedback.message}</span>
           </div>
-          <button onClick={() => setFeedback(null)} className="text-zinc-400 hover:text-zinc-600 font-bold ml-2">
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss notification"
+            className="min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center font-bold cursor-pointer"
+          >
             ×
           </button>
         </div>
@@ -346,16 +347,17 @@ export default function DailySummaryPage() {
 
       {/* EDIT MODE BANNER */}
       {isEditMode && (
-        <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Edit2 className="w-4 h-4 text-blue-600 shrink-0" />
+            <Edit2 strokeWidth={1.5} className="w-4 h-4 shrink-0" />
             <span className="text-xs font-semibold">
-              Editing Daily Summary for {selectedDate}. Inventory will only adjust by the difference (Δ).
+              Editing Daily Summary for {selectedDate}. Stock adjusts only by the change amount.
             </span>
           </div>
           <button
+            type="button"
             onClick={() => setIsEditMode(false)}
-            className="text-xs font-semibold text-blue-700 hover:underline"
+            className="text-xs font-semibold text-[#0F172A] hover:underline cursor-pointer"
           >
             Cancel Edit
           </button>
@@ -372,145 +374,137 @@ export default function DailySummaryPage() {
                   {isEditMode ? `Edit Product Sales Counts (${selectedDate})` : `Enter Product Sales for ${selectedDate}`}
                 </CardTitle>
                 <CardDescription>
-                  Enter quantity sold today. Stock will be adjusted accordingly.
+                  Enter quantity sold today. Stock updates automatically when saved.
                 </CardDescription>
               </div>
 
               {/* Live calculations pill */}
-              <div className="flex items-center gap-3 bg-zinc-50 px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-mono">
+              <div className="flex items-center gap-3 bg-[#F8FAFC] px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs tabular-nums">
                 <div>
-                  <span className="text-zinc-400">Total Items:</span>{" "}
-                  <span className="font-bold text-zinc-900">{summaryCalculation.totalItems}</span>
+                  <span className="text-[#475569]">Total Items:</span>{" "}
+                  <span className="font-bold text-[#0F172A]">{summaryCalculation.totalItems}</span>
                 </div>
-                <span className="text-zinc-300">|</span>
+                <span className="text-[#E2E8F0]">|</span>
                 <div>
-                  <span className="text-zinc-400">Gross Sales:</span>{" "}
-                  <span className="font-bold text-brand-700">{formatINR(summaryCalculation.totalRev)}</span>
+                  <span className="text-[#475569]">Gross Sales:</span>{" "}
+                  <span className="font-bold text-[#0F172A]">{formatINR(summaryCalculation.totalRev)}</span>
                 </div>
               </div>
             </CardHeader>
 
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] uppercase font-semibold text-zinc-500 font-mono">
-                    <tr>
-                      <th className="py-3 px-4">Product Name & SKU</th>
-                      <th className="py-3 px-3 text-center">Available Stock</th>
-                      <th className="py-3 px-3 text-right">Unit Price</th>
-                      <th className="py-3 px-4 text-center w-52">Quantity Sold</th>
-                      {isEditMode && <th className="py-3 px-3 text-center">Difference (Δ)</th>}
-                      <th className="py-3 px-4 text-right">Row Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100 font-normal">
-                    {products.map((p) => {
-                      const qty = quantities[p.id] || 0;
-                      const rowSubtotal = qty * p.sellingPrice;
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Product Name &amp; SKU</TableHead>
+                    <TableHead className="text-center">Available Stock</TableHead>
+                    <TableHead className="text-right">Unit Price</TableHead>
+                    <TableHead className="text-center w-52">Quantity Sold</TableHead>
+                    {isEditMode && <TableHead className="text-center">Change</TableHead>}
+                    <TableHead className="text-right">Row Subtotal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products.map((p) => {
+                    const qty = quantities[p.id] || 0;
+                    const rowSubtotal = qty * p.sellingPrice;
 
-                      // If edit mode, compute difference vs original
-                      let previousSold = 0;
-                      if (isEditMode && existingSummary) {
-                        const prevItem = existingSummary.items.find((i) => i.productId === p.id);
-                        previousSold = prevItem ? prevItem.quantitySold : 0;
-                      }
-                      const delta = qty - previousSold;
+                    let previousSold = 0;
+                    if (isEditMode && existingSummary) {
+                      const prevItem = existingSummary.items.find((i) => i.productId === p.id);
+                      previousSold = prevItem ? prevItem.quantitySold : 0;
+                    }
+                    const delta = qty - previousSold;
 
-                      return (
-                        <tr key={p.id} className="hover:bg-zinc-50/70 transition-colors">
-                          {/* Product */}
-                          <td className="py-3 px-4">
-                            <div className="font-semibold text-zinc-900">{p.name}</div>
-                            <div className="text-[10px] font-mono text-zinc-400">
-                              {p.sku} • {p.categoryName || "General"}
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell>
+                          <div className="font-semibold text-[#0F172A]">{p.name}</div>
+                          <div className="text-xs text-[#475569] tabular-nums">
+                            {p.sku} • {p.categoryName || "General"}
+                          </div>
+                        </TableCell>
+
+                        <TableCell className="text-center tabular-nums">
+                          <span
+                            className={`font-semibold ${
+                              p.currentStock <= p.minStock ? "text-[#DC2626] font-bold" : "text-[#0F172A]"
+                            }`}
+                          >
+                            {p.currentStock} {p.unit}
+                          </span>
+                        </TableCell>
+
+                        <TableCell className="text-right text-[#475569] tabular-nums">
+                          {formatINR(p.sellingPrice)}
+                        </TableCell>
+
+                        <TableCell className="text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <input
+                              type="number"
+                              min="0"
+                              max={isEditMode ? p.currentStock + previousSold : p.currentStock}
+                              value={qty || ""}
+                              placeholder="0"
+                              onChange={(e) => handleQuantityChange(p.id, parseInt(e.target.value) || 0)}
+                              aria-label={`Quantity sold for ${p.name}`}
+                              className="w-16 h-9 text-center text-xs font-bold rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A] tabular-nums"
+                            />
+
+                            {/* Quick increment helpers */}
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleQuickAdd(p.id, 5)}
+                                className="min-h-[36px] px-2.5 text-xs font-semibold rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] hover:bg-[#EFF6FF] cursor-pointer tabular-nums"
+                              >
+                                +5
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleQuickAdd(p.id, 10)}
+                                className="min-h-[36px] px-2.5 text-xs font-semibold rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] hover:bg-[#EFF6FF] cursor-pointer tabular-nums"
+                              >
+                                +10
+                              </button>
                             </div>
-                          </td>
+                          </div>
+                        </TableCell>
 
-                          {/* Current Stock */}
-                          <td className="py-3 px-3 text-center font-mono">
-                            <span
-                              className={`font-semibold ${
-                                p.currentStock <= p.minStock ? "text-red-600 font-bold" : "text-zinc-700"
-                              }`}
-                            >
-                              {p.currentStock} {p.unit}
-                            </span>
-                          </td>
+                        {isEditMode && (
+                          <TableCell className="text-center font-semibold tabular-nums">
+                            {delta === 0 ? (
+                              <span className="text-[#475569]">0</span>
+                            ) : delta > 0 ? (
+                              <span className="text-[#DC2626]">+{delta} (Deduct)</span>
+                            ) : (
+                              <span className="text-[#16A34A]">{delta} (Restore)</span>
+                            )}
+                          </TableCell>
+                        )}
 
-                          {/* Unit Price */}
-                          <td className="py-3 px-3 text-right font-mono text-zinc-700">
-                            {formatINR(p.sellingPrice)}
-                          </td>
-
-                          {/* Quantity Sold Input + Quick Buttons */}
-                          <td className="py-3 px-4 text-center">
-                            <div className="flex items-center justify-center gap-1.5">
-                              <input
-                                type="number"
-                                min="0"
-                                max={isEditMode ? p.currentStock + previousSold : p.currentStock}
-                                value={qty || ""}
-                                placeholder="0"
-                                onChange={(e) => handleQuantityChange(p.id, parseInt(e.target.value) || 0)}
-                                className="w-16 h-8 text-center font-mono text-xs font-bold rounded-lg border border-zinc-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                              />
-
-                              {/* Quick increment helpers */}
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdd(p.id, 5)}
-                                  className="h-7 px-1.5 text-[10px] font-mono font-semibold rounded bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                                >
-                                  +5
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdd(p.id, 10)}
-                                  className="h-7 px-1.5 text-[10px] font-mono font-semibold rounded bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                                >
-                                  +10
-                                </button>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Difference (Δ) for Edit Mode */}
-                          {isEditMode && (
-                            <td className="py-3 px-3 text-center font-mono font-bold">
-                              {delta === 0 ? (
-                                <span className="text-zinc-400">0</span>
-                              ) : delta > 0 ? (
-                                <span className="text-red-600">+{delta} (Deduct)</span>
-                              ) : (
-                                <span className="text-emerald-600">{delta} (Restore)</span>
-                              )}
-                            </td>
-                          )}
-
-                          {/* Row Subtotal */}
-                          <td className="py-3 px-4 text-right font-mono font-bold text-zinc-900">
-                            {formatINR(rowSubtotal)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                        <TableCell className="text-right font-semibold text-[#0F172A] tabular-nums">
+                          {formatINR(rowSubtotal)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
 
           {/* Submission Bar */}
-          <div className="p-4 rounded-xl bg-white border border-zinc-200/90 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-xs text-zinc-500">
+          <div className="surface-card p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="text-xs text-[#475569]">
               {isEditMode ? (
                 <span>
-                  Updating summary for <strong>{selectedDate}</strong>. Only delta counts will be deducted or restored.
+                  Updating summary for <strong className="text-[#0F172A]">{selectedDate}</strong>. Only difference counts will be adjusted.
                 </span>
               ) : (
                 <span>
-                  Confirming this summary will immediately reduce inventory for <strong>{selectedDate}</strong>.
+                  Confirming this summary will immediately reduce inventory for <strong className="text-[#0F172A]">{selectedDate}</strong>.
                 </span>
               )}
             </div>
@@ -524,11 +518,10 @@ export default function DailySummaryPage() {
 
               <Button
                 type="submit"
-                variant="accent"
+                variant="primary"
                 size="md"
                 disabled={summaryCalculation.totalItems === 0 || isSubmitting}
                 isLoading={isSubmitting}
-                className="font-bold shadow-sm px-6"
               >
                 {isEditMode ? "Save Summary Changes" : "Submit Daily Summary"}
               </Button>
@@ -542,80 +535,78 @@ export default function DailySummaryPage() {
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
           <div>
             <CardTitle>Previous Daily Summaries</CardTitle>
-            <CardDescription>Consolidated ledger records submitted via Busy Merchant Mode</CardDescription>
+            <CardDescription>Saved end-of-day bulk entries</CardDescription>
           </div>
-          <span className="text-xs font-mono text-zinc-400">{pastSummaries.length} summaries</span>
+          <Badge variant="neutral" className="tabular-nums">
+            {pastSummaries.length} summaries
+          </Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] uppercase font-semibold text-zinc-500 font-mono">
-                <tr>
-                  <th className="py-2.5 px-4">Date</th>
-                  <th className="py-2.5 px-4">SKUs Reported</th>
-                  <th className="py-2.5 px-3 text-center">Total Units Sold</th>
-                  <th className="py-2.5 px-4 text-right">Total Revenue</th>
-                  <th className="py-2.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 font-normal">
-                {pastSummaries.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-zinc-400 text-xs">
-                      No past daily summaries submitted yet.
-                    </td>
-                  </tr>
-                ) : (
-                  pastSummaries.map((s) => (
-                    <tr key={s.id} className="hover:bg-zinc-50/70 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-zinc-900">
-                        {s.summaryDate}
-                      </td>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Date</TableHead>
+                <TableHead>Products</TableHead>
+                <TableHead className="text-center">Total Units Sold</TableHead>
+                <TableHead className="text-right">Total Revenue</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pastSummaries.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="py-10 text-center text-[#475569]">
+                    No past daily summaries submitted yet.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pastSummaries.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell className="font-semibold text-[#0F172A] tabular-nums">
+                      {s.summaryDate}
+                    </TableCell>
 
-                      <td className="py-3 px-4 text-zinc-600">
-                        {s.items.length} product SKUs
-                      </td>
+                    <TableCell className="text-[#475569] tabular-nums">
+                      {s.items.length} products
+                    </TableCell>
 
-                      <td className="py-3 px-3 text-center font-mono font-bold text-zinc-800">
-                        {s.totalItemsSold} units
-                      </td>
+                    <TableCell className="text-center font-semibold text-[#0F172A] tabular-nums">
+                      {s.totalItemsSold} units
+                    </TableCell>
 
-                      <td className="py-3 px-4 text-right font-mono font-extrabold text-brand-700">
-                        {formatINR(s.totalRevenue)}
-                      </td>
+                    <TableCell className="text-right font-bold text-[#0F172A] tabular-nums">
+                      {formatINR(s.totalRevenue)}
+                    </TableCell>
 
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => handleOpenReceipt(s)}
-                            className="text-[11px] h-7 px-2"
-                          >
-                            <Eye className="w-3 h-3 mr-1" />
-                            View
-                          </Button>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenReceipt(s)}
+                        >
+                          <Eye strokeWidth={1.5} className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </Button>
 
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedDate(s.summaryDate);
-                              setIsEditMode(true);
-                            }}
-                            className="text-[11px] h-7 px-2"
-                          >
-                            <Edit2 className="w-3 h-3 mr-1" />
-                            Edit
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedDate(s.summaryDate);
+                            setIsEditMode(true);
+                          }}
+                        >
+                          <Edit2 strokeWidth={1.5} className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

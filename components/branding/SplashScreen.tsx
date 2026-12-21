@@ -32,12 +32,11 @@ export function SplashScreen({ forceShow = false, onComplete }: SplashScreenProp
       return;
     }
 
-    // Check if already shown in this session
-    const hasSeenSplash = sessionStorage.getItem("sellora_splash_seen");
-    if (forceShow || !hasSeenSplash) {
+    // Only show splash automatically when explicitly requested (e.g. via replay button),
+    // keeping initial page load instant without blocking first content/LCP.
+    if (forceShow) {
       setIsVisible(true);
 
-      // Keep total visible + exit duration well under 2 seconds (1350ms + 300ms exit)
       const timer = setTimeout(() => {
         handleDismiss();
       }, 1350);
@@ -86,7 +85,7 @@ export function SplashScreen({ forceShow = false, onComplete }: SplashScreenProp
               transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
             }}
             onClick={handleDismiss}
-            className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-white text-zinc-900 select-none cursor-pointer overflow-hidden"
+            className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#F8FAFC] text-[#0F172A] select-none cursor-pointer overflow-hidden"
           >
             {/* Explicit Accessible Skip Button */}
             <button
@@ -96,7 +95,7 @@ export function SplashScreen({ forceShow = false, onComplete }: SplashScreenProp
                 handleDismiss();
               }}
               aria-label="Skip intro screen"
-              className="absolute top-4 right-4 z-20 min-h-[44px] min-w-[44px] px-4 py-2 rounded-full border border-zinc-300 bg-white text-sm font-semibold text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 shadow-xs transition-colors cursor-pointer"
+              className="absolute top-4 right-4 z-20 min-h-[44px] min-w-[44px] px-4 py-2 rounded-full border border-[#E2E8F0] bg-white text-sm font-bold text-[#0F172A] hover:bg-[#F8FAFC] shadow-subtle transition-colors cursor-pointer"
             >
               Skip →
             </button>
@@ -104,7 +103,7 @@ export function SplashScreen({ forceShow = false, onComplete }: SplashScreenProp
             {/* Subtle Aura */}
             <div
               aria-hidden="true"
-              className="absolute w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full bg-gradient-to-tr from-amber-200/40 via-yellow-100/30 to-amber-300/20 blur-[100px] pointer-events-none"
+              className="absolute w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full bg-gradient-to-tr from-blue-200/40 via-sky-100/30 to-blue-300/20 blur-[100px] pointer-events-none"
             />
             <div aria-hidden="true" className="absolute inset-0 bg-dot-pattern-light opacity-60 pointer-events-none" />
 
@@ -115,69 +114,63 @@ export function SplashScreen({ forceShow = false, onComplete }: SplashScreenProp
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="relative w-24 h-24 sm:w-28 sm:h-28 mb-5 drop-shadow-[0_12px_28px_rgba(234,179,8,0.22)]"
+                className="relative w-24 h-24 sm:w-28 sm:h-28 mb-5 drop-shadow-[0_14px_30px_rgba(37,99,235,0.28)]"
               >
                 <svg viewBox="0 0 40 40" fill="none" className="w-full h-full overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="sellora-splash-bg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#3B82F6" />
+                      <stop offset="50%" stopColor="#2563EB" />
+                      <stop offset="100%" stopColor="#1D4ED8" />
+                    </linearGradient>
+                  </defs>
                   <motion.rect
-                    x="6"
-                    y="22"
-                    width="12"
-                    height="12"
-                    rx="3"
-                    fill="#09090b"
-                    initial={{ scale: 0, opacity: 0 }}
+                    x="2"
+                    y="2"
+                    width="36"
+                    height="36"
+                    rx="10"
+                    fill="url(#sellora-splash-bg)"
+                    initial={{ scale: 0.85, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.06 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                   />
-                  <motion.rect
-                    x="6"
-                    y="6"
-                    width="12"
-                    height="12"
-                    rx="3"
-                    fill="#27272a"
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.12 }}
-                  />
-                  <motion.rect
-                    x="22"
-                    y="22"
-                    width="12"
-                    height="12"
-                    rx="3"
-                    fill="#eab308"
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.18 }}
+                  <rect
+                    x="2.5"
+                    y="2.5"
+                    width="35"
+                    height="35"
+                    rx="9.5"
+                    stroke="#FFFFFF"
+                    strokeOpacity="0.18"
+                    strokeWidth="1"
                   />
                   <motion.path
-                    d="M18 18L32 6M32 6H24M32 6V14"
-                    stroke="#ca8a04"
-                    strokeWidth="3.2"
+                    d="M14 27.8H24A3.9 3.9 0 0 0 24 20H18.5"
+                    stroke="#DBEAFE"
+                    strokeWidth="4.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     initial={{ pathLength: 0, opacity: 0 }}
                     animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{ duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.45, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
                   />
-                  <motion.circle
-                    cx="32"
-                    cy="6"
-                    r="3.8"
-                    fill="#fef08a"
-                    stroke="#a16207"
-                    strokeWidth="1.5"
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: 0.55, type: "spring", stiffness: 300, damping: 14 }}
+                  <motion.path
+                    d="M26 12.2H16A3.9 3.9 0 0 0 16 20H21.5"
+                    stroke="#FFFFFF"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 0.45, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </svg>
               </motion.div>
 
               {/* Brand Typography */}
-              <div className="flex items-center tracking-tight font-black">
-                {["S", "E", "L", "L", "O", "R", "A"].map((letter, idx) => (
+              <div className="flex items-center tracking-[-0.03em] font-extrabold">
+                {["S", "e", "l", "l", "o", "r", "a"].map((letter, idx) => (
                   <motion.span
                     key={idx}
                     initial={{ opacity: 0, y: 10 }}
@@ -187,40 +180,33 @@ export function SplashScreen({ forceShow = false, onComplete }: SplashScreenProp
                       delay: 0.22 + idx * 0.03,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="font-mono text-3xl sm:text-4xl font-black uppercase tracking-widest text-zinc-900"
+                    className="font-sans text-3xl sm:text-4xl font-extrabold text-[#0F172A]"
                   >
                     {letter}
                   </motion.span>
                 ))}
-                <motion.span
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 0.55, type: "spring", stiffness: 350, damping: 14 }}
-                  aria-hidden="true"
-                  className="w-2.5 h-2.5 ml-1.5 mb-2.5 rounded-full bg-amber-500 inline-block"
-                />
               </div>
 
               <motion.div
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.55 }}
-                className="mt-1 uppercase text-xs font-bold text-amber-800 font-mono tracking-[0.24em]"
+                className="mt-1.5 uppercase text-xs font-semibold text-[#1D4ED8] tracking-[0.2em]"
               >
-                Retail Intelligence
+                Billing • Stock • Udhar
               </motion.div>
 
               {/* Fast Progress Bar */}
               <div className="mt-6 w-48 sm:w-56">
-                <div className="h-1.5 bg-zinc-100 rounded-full border border-zinc-200 p-[2px] overflow-hidden">
+                <div className="h-1.5 bg-[#E2E8F0] rounded-full border border-[#E2E8F0] p-[2px] overflow-hidden">
                   <motion.div
                     initial={{ width: "0%" }}
                     animate={{ width: "100%" }}
                     transition={{ duration: 1.1, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-                    className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500"
+                    className="h-full rounded-full bg-[#2563EB]"
                   />
                 </div>
-                <p className="mt-3 text-xs text-zinc-600 font-medium">
+                <p className="mt-3 text-xs text-[#475569] font-medium">
                   Tap anywhere or press Skip to enter →
                 </p>
               </div>

@@ -31,13 +31,13 @@ export function HowItWorks() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section id="how-it-works" className="section-py bg-white border-t border-[#ECECE6]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="how-it-works" className="section-py bg-white border-t border-[#E2E8F0]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-12">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#5F6368] block mb-2">
+            <span className="text-label-caps text-[#475569] block mb-2">
               {t.landing.howEyebrow}
             </span>
-            <h2 className="text-[32px] sm:text-[40px] font-bold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+            <h2 className="text-section-title text-[#0F172A]">
               {t.landing.howTitle}
             </h2>
           </div>
@@ -56,18 +56,18 @@ export function HowItWorks() {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <div className="w-12 h-12 rounded-2xl bg-[#FEF9C3] border border-[#FEF08A] text-[#1A1A1A] flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center">
                         <Icon strokeWidth={1.5} className="w-6 h-6" aria-hidden="true" />
                       </div>
-                      <span className="text-xs font-bold uppercase tracking-widest text-[#5F6368] tabular-nums">
+                      <span className="text-xs font-bold uppercase tracking-widest text-[#475569] tabular-nums">
                         {step.number}
                       </span>
                     </div>
 
-                    <h3 className="text-xl font-bold text-[#1A1A1A] mb-2">
+                    <h3 className="text-xl font-bold text-[#0F172A] mb-2">
                       {step.title}
                     </h3>
-                    <p className="text-base text-[#5F6368] leading-[1.6]">
+                    <p className="text-base text-[#475569] leading-[1.6]">
                       {step.description}
                     </p>
                   </div>

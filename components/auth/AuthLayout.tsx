@@ -9,22 +9,19 @@ interface AuthLayoutProps {
 export function AuthLayout({
   children,
   footerTagLeft = "SELLORA Terminal Auth",
-  footerTagRight = "Secured with RLS",
+  footerTagRight = "Local Browser Auth",
 }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-zinc-50/60 flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8">
-      {/* Spacer for vertical balance */}
-      <div className="hidden sm:block sm:h-4" />
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col justify-between py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="hidden sm:block sm:h-2" />
 
-      {/* Main Centered Content Container */}
       <div className="w-full max-w-[460px] mx-auto">
-        <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 sm:p-8">
+        <div className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-card p-5 sm:p-7">
           {children}
         </div>
       </div>
 
-      {/* Bottom Minimal Footer */}
-      <div className="w-full max-w-[460px] mx-auto text-[11px] text-zinc-400 font-mono flex items-center justify-between pt-4 pb-2 px-1">
+      <div className="w-full max-w-[460px] mx-auto text-xs text-[#475569] flex items-center justify-between pt-4 pb-2 px-1">
         <span>{footerTagLeft}</span>
         <span>{footerTagRight}</span>
       </div>

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
-import { Truck, Check, Plus, ArrowRight } from "lucide-react";
+import { Truck, ArrowRight } from "lucide-react";
 import { supplierService } from "@/services/supplierService";
 import { useShop } from "@/hooks/useShop";
 
@@ -40,19 +40,19 @@ export function ConfigureSuppliersStep({ onNext, onSkip }: ConfigureSuppliersSte
             className="flex items-center justify-between p-3.5 rounded-lg border border-zinc-200/80 bg-white hover:border-zinc-300 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-700 font-mono text-xs font-bold">
-                <Truck className="w-4 h-4 text-brand-600" />
+              <div className="h-9 w-9 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A]">
+                <Truck strokeWidth={1.5} className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-zinc-900">{s.name}</p>
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-sm font-bold text-[#0F172A]">{s.name}</p>
+                <p className="text-xs text-[#475569]">
                   Phone: {s.phone} • {s.email}
                 </p>
               </div>
             </div>
 
             <div className="text-right">
-              <span className="text-[11px] font-mono text-zinc-600 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-200">
+              <span className="text-xs font-mono text-[#475569] bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#E2E8F0]">
                 Lead: {s.leadTime} {s.leadTime === 1 ? "day" : "days"}
               </span>
             </div>
@@ -64,7 +64,7 @@ export function ConfigureSuppliersStep({ onNext, onSkip }: ConfigureSuppliersSte
         <button
           type="button"
           onClick={onSkip}
-          className="text-xs font-semibold text-zinc-400 hover:text-zinc-600 transition-colors"
+          className="min-h-[44px] px-3 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors cursor-pointer"
         >
           Skip for now
         </button>

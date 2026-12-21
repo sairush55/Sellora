@@ -138,7 +138,7 @@ export function AnalyticsKpiCards({ kpis, comparison }: AnalyticsKpiCardsProps) 
           <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
             Average Order Value
           </span>
-          <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200/60">
+          <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center border border-[#BFDBFE]">
             <Layers className="w-4 h-4" />
           </div>
         </div>

@@ -102,16 +102,16 @@ export function StockImportModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 overflow-y-auto"
     >
       <Card className="max-w-3xl w-full my-8 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECECE6] bg-[#FAFAF7]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#eab308] text-[#1A1A1A] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
               <FileSpreadsheet strokeWidth={1.5} className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#1A1A1A]">
+              <h2 className="text-base font-bold text-[#0F172A]">
                 CSV / Excel Stock Import
               </h2>
-              <p className="text-xs text-[#5F6368]">
+              <p className="text-xs text-[#475569]">
                 Upload a `.csv` / `.tsv` file or paste rows straight from Excel or Google Sheets
               </p>
             </div>
@@ -120,7 +120,7 @@ export function StockImportModal({
             type="button"
             onClick={handleClose}
             aria-label="Close import dialog"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#5F6368] hover:text-[#1A1A1A] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F172A] cursor-pointer"
           >
             <X strokeWidth={1.5} className="w-5 h-5" />
           </button>
@@ -173,7 +173,7 @@ export function StockImportModal({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
+            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
               Or paste Excel / Google Sheets table here
             </label>
             <textarea
@@ -181,15 +181,15 @@ export function StockImportModal({
               value={rawText}
               onChange={(e) => handleParse(e.target.value)}
               placeholder={"Name\tSKU\tCategory\tSellingPrice\tCostPrice\tStock\tUnit\nTata Salt 1kg\tSLT-01K-02\tGroceries\t28\t23\t40\tPks"}
-              className="w-full p-3 rounded-xl border border-[#ECECE6] bg-[#FAFAF7] focus:bg-white text-xs font-mono text-[#1A1A1A] focus:outline-none"
+              className="w-full p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-xs font-mono text-[#0F172A] focus:outline-none"
             />
           </div>
 
           {parsedRows.length > 0 && (
-            <div className="border border-[#ECECE6] rounded-xl overflow-hidden">
+            <div className="border border-[#E2E8F0] rounded-xl overflow-hidden">
               <div className="max-h-60 overflow-y-auto overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAFAF7] border-b border-[#ECECE6] text-[11px] uppercase text-[#5F6368]">
+                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] uppercase text-[#475569]">
                     <tr>
                       <th className="py-2 px-3">Status</th>
                       <th className="py-2 px-3">Product</th>
@@ -200,7 +200,7 @@ export function StockImportModal({
                       <th className="py-2 px-3">Batch / Expiry</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ECECE6]">
+                  <tbody className="divide-y divide-[#E2E8F0]">
                     {parsedRows.map((r) => (
                       <tr key={r.rowIndex}>
                         <td className="py-2 px-3">
@@ -210,14 +210,14 @@ export function StockImportModal({
                             <Badge variant="critical">{r.error || "Invalid"}</Badge>
                           )}
                         </td>
-                        <td className="py-2 px-3 font-medium text-[#1A1A1A]">{r.name || "—"}</td>
-                        <td className="py-2 px-3 font-mono text-[#5F6368]">{r.sku}</td>
+                        <td className="py-2 px-3 font-medium text-[#0F172A]">{r.name || "—"}</td>
+                        <td className="py-2 px-3 font-mono text-[#475569]">{r.sku}</td>
                         <td className="py-2 px-3 text-right tabular-nums">{formatINR(r.sellingPrice)}</td>
                         <td className="py-2 px-3 text-right tabular-nums">{formatINR(r.costPrice)}</td>
                         <td className="py-2 px-3 text-center tabular-nums">
                           +{r.stockQty} {r.unit}
                         </td>
-                        <td className="py-2 px-3 text-[11px] font-mono text-[#5F6368]">
+                        <td className="py-2 px-3 text-[11px] font-mono text-[#475569]">
                           {r.batchNumber || r.expiryDate
                             ? `${r.batchNumber || "-"} • ${r.expiryDate || "-"}`
                             : "—"}
@@ -231,7 +231,7 @@ export function StockImportModal({
           )}
         </div>
 
-        <div className="px-6 py-4 bg-[#FAFAF7] border-t border-[#ECECE6] flex items-center justify-end gap-3">
+        <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-end gap-3">
           <Button type="button" variant="outline" size="sm" onClick={handleClose}>
             Cancel
           </Button>

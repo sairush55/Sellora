@@ -2,7 +2,7 @@ import React, { ButtonHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "accent" | "danger";
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "accent" | "dark" | "danger";
   size?: "sm" | "md" | "lg" | "icon";
   isLoading?: boolean;
 }
@@ -21,25 +21,27 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-all duration-150 rounded-xl select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] cursor-pointer";
+      "inline-flex items-center justify-center font-medium transition-all duration-150 rounded-xl select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] cursor-pointer";
 
     const variantStyles = {
       primary:
-        "bg-[#1A1A1A] text-white hover:bg-neutral-800 shadow-subtle border border-[#1A1A1A]",
-      secondary:
-        "bg-[#FAFAF7] text-[#1A1A1A] hover:bg-[#ECECE6]/70 border border-[#ECECE6]",
-      outline:
-        "border border-[#ECECE6] text-[#1A1A1A] bg-white hover:bg-[#FAFAF7] hover:border-zinc-300 shadow-subtle",
-      ghost:
-        "text-[#5F6368] hover:text-[#1A1A1A] hover:bg-[#FAFAF7]",
+        "bg-[#2563EB] text-white font-bold hover:bg-[#1D4ED8] shadow-accent border border-[#2563EB]",
       accent:
-        "bg-[#eab308] text-[#1A1A1A] font-semibold hover:bg-[#facc15] shadow-accent border border-[#eab308]",
+        "bg-[#2563EB] text-white font-bold hover:bg-[#1D4ED8] shadow-accent border border-[#2563EB]",
+      secondary:
+        "border border-[#E2E8F0] text-[#0F172A] bg-white hover:bg-[#F8FAFC] hover:border-[#CBD5E1] shadow-subtle",
+      outline:
+        "border border-[#E2E8F0] text-[#0F172A] bg-white hover:bg-[#F8FAFC] hover:border-[#CBD5E1] shadow-subtle",
+      ghost:
+        "text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]",
+      dark:
+        "bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-subtle border border-[#0F172A]",
       danger:
         "bg-[#DC2626] text-white hover:bg-red-700 shadow-subtle border border-[#DC2626]",
     };
 
     const sizeStyles = {
-      sm: "text-xs px-3 py-2 gap-1.5 min-h-[38px]",
+      sm: "text-xs sm:text-sm px-3.5 py-2 gap-1.5 min-h-[44px]",
       md: "text-sm px-4 py-2.5 gap-2 min-h-[44px]",
       lg: "text-base px-6 py-3 gap-2.5 min-h-[48px]",
       icon: "h-11 w-11 p-0",

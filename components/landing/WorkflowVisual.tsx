@@ -165,16 +165,16 @@ export function WorkflowVisual() {
               onClick={() => setIsAutoPlaying((prev) => !prev)}
               aria-pressed={isAutoPlaying}
               aria-label={isAutoPlaying ? "Pause step walkthrough" : "Auto-play step walkthrough"}
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border border-zinc-300 bg-white text-zinc-800 hover:border-brand-700 hover:text-brand-900 transition-colors shadow-2xs cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#2563EB] hover:text-[#1D4ED8] transition-colors shadow-2xs cursor-pointer"
             >
               {isAutoPlaying ? (
                 <>
-                  <Pause className="w-4 h-4 text-brand-700" aria-hidden="true" />
+                  <Pause className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                   <span>Pause</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-4 h-4 text-brand-700" aria-hidden="true" />
+                  <Play className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                   <span>Auto-play steps</span>
                 </>
               )}
@@ -194,7 +194,7 @@ export function WorkflowVisual() {
         <div className="relative mb-4 hidden lg:block px-6" aria-hidden="true">
           <div className="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden relative">
             <motion.div
-              className="h-full bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 rounded-full"
+              className="h-full bg-gradient-to-r from-[#2563EB] via-[#3B82F6] to-[#1D4ED8] rounded-full"
               initial={{ width: "20%" }}
               animate={{
                 width: `${((activeStep + 1) / steps.length) * 100}%`,
@@ -209,7 +209,7 @@ export function WorkflowVisual() {
                 key={s.step}
                 className={`w-3.5 h-3.5 rounded-full border-2 transition-all duration-300 ${
                   idx <= activeStep
-                    ? "bg-amber-600 border-white shadow-sm ring-2 ring-amber-400/50"
+                    ? "bg-[#2563EB] border-white shadow-sm ring-2 ring-[#93C5FD]/60"
                     : "bg-zinc-300 border-white"
                 }`}
               />
@@ -236,8 +236,8 @@ export function WorkflowVisual() {
                   aria-label={`Step ${item.step}: ${item.subtitle}`}
                   className={`relative w-full min-h-[44px] flex flex-col justify-between p-5 rounded-2xl border text-left cursor-pointer transition-all duration-200 ${
                     isActive
-                      ? "bg-white border-amber-500 shadow-lg ring-2 ring-amber-400/30"
-                      : "bg-white border-zinc-200 shadow-2xs hover:border-amber-400 hover:shadow-md"
+                      ? "bg-white border-[#2563EB] shadow-lg ring-2 ring-[#2563EB]/20"
+                      : "bg-white border-[#E2E8F0] shadow-2xs hover:border-[#3B82F6] hover:shadow-md"
                   }`}
                 >
                   {isActive && isAutoPlaying && !shouldReduceMotion && (
@@ -247,7 +247,7 @@ export function WorkflowVisual() {
                         initial={{ width: "0%" }}
                         animate={{ width: "100%" }}
                         transition={{ duration: 3.8, ease: "linear" }}
-                        className="h-full bg-amber-500"
+                        className="h-full bg-[#2563EB]"
                       />
                     </div>
                   )}
@@ -256,7 +256,7 @@ export function WorkflowVisual() {
                     <div className="flex items-center justify-between mb-3">
                       <span
                         className={`font-mono text-xs font-black ${
-                          isActive ? "text-amber-900" : "text-zinc-600"
+                          isActive ? "text-[#1D4ED8]" : "text-[#475569]"
                         }`}
                       >
                         {item.step}
@@ -265,8 +265,8 @@ export function WorkflowVisual() {
                       <div
                         className={`h-9 w-9 rounded-xl flex items-center justify-center ${
                           isActive
-                            ? "bg-gradient-to-br from-amber-400 to-yellow-500 text-charcoal-950 shadow-sm"
-                            : "bg-zinc-100 border border-zinc-200 text-zinc-700"
+                            ? "bg-[#2563EB] text-white shadow-sm"
+                            : "bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]"
                         }`}
                       >
                         <Icon className="w-4 h-4" aria-hidden="true" />
@@ -276,28 +276,28 @@ export function WorkflowVisual() {
                     <div className="mb-2">
                       <span
                         className={`font-mono font-black text-xs tracking-wider uppercase block ${
-                          isActive ? "text-amber-900" : "text-charcoal-950"
+                          isActive ? "text-[#1D4ED8]" : "text-[#0F172A]"
                         }`}
                       >
                         {item.title}
                       </span>
-                      <p className="text-base font-bold text-zinc-900 mt-0.5">{item.subtitle}</p>
+                      <p className="text-base font-bold text-[#0F172A] mt-0.5">{item.subtitle}</p>
                     </div>
 
-                    <p className="text-base text-zinc-700 leading-relaxed font-normal">
+                    <p className="text-base text-[#475569] leading-relaxed font-normal">
                       {item.desc}
                     </p>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono text-zinc-600 uppercase tracking-wider">
+                    <span className="font-mono text-[#475569] uppercase tracking-wider">
                       Result
                     </span>
                     <span
                       className={`font-mono font-bold px-2.5 py-0.5 rounded-md border ${
                         isActive
-                          ? "text-amber-900 bg-amber-50 border-amber-300"
-                          : "text-zinc-700 bg-zinc-50 border-zinc-200"
+                          ? "text-[#1D4ED8] bg-[#EFF6FF] border-[#BFDBFE]"
+                          : "text-[#475569] bg-[#F8FAFC] border-[#E2E8F0]"
                       }`}
                     >
                       {item.stat}
@@ -307,22 +307,22 @@ export function WorkflowVisual() {
 
                 {/* Mobile Inline Expanded Details (Shown right under the active step on < lg) */}
                 {isActive && (
-                  <div className="lg:hidden mt-2.5 p-4 rounded-2xl bg-zinc-50 border border-amber-300 space-y-3">
+                  <div className="lg:hidden mt-2.5 p-4 rounded-2xl bg-[#F8FAFC] border border-[#BFDBFE] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-100 border border-amber-300 text-amber-950 font-mono text-xs font-bold uppercase">
-                        <SimIcon className="w-3.5 h-3.5 text-amber-900" aria-hidden="true" />
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-mono text-xs font-bold uppercase">
+                        <SimIcon className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
                         <span>{item.simulation.badge}</span>
                       </div>
-                      <span className="text-xs font-mono text-zinc-700 bg-white border border-zinc-200 px-2 py-0.5 rounded">
+                      <span className="text-xs font-mono text-[#475569] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded">
                         Sample data
                       </span>
                     </div>
 
-                    <h3 className="text-base font-bold text-zinc-950">
+                    <h3 className="text-base font-bold text-[#0F172A]">
                       {item.simulation.headline}
                     </h3>
 
-                    <p className="text-base text-zinc-700 leading-relaxed">
+                    <p className="text-base text-[#475569] leading-relaxed">
                       {item.simulation.detail}
                     </p>
 
@@ -330,9 +330,9 @@ export function WorkflowVisual() {
                       {item.simulation.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-zinc-200 text-zinc-800 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] text-[#0F172A] text-xs font-medium"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-700 shrink-0" aria-hidden="true" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB] shrink-0" aria-hidden="true" />
                           <span>{tag}</span>
                         </span>
                       ))}
@@ -353,29 +353,29 @@ export function WorkflowVisual() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.25 }}
-              className="p-6 rounded-2xl bg-white border border-amber-300/90 shadow-md relative overflow-hidden"
+              className="p-6 rounded-2xl bg-white border border-[#BFDBFE] shadow-md relative overflow-hidden"
             >
               <div className="relative z-10 flex flex-row items-center justify-between gap-6">
                 <div className="space-y-2.5 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 font-mono text-xs font-bold uppercase tracking-wider">
-                      <CurrentSimIcon className="w-3.5 h-3.5 text-amber-900" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-mono text-xs font-bold uppercase tracking-wider">
+                      <CurrentSimIcon className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" />
                       <span>{currentStep.simulation.badge}</span>
                     </div>
 
-                    <span className="text-xs text-zinc-700 font-mono">
+                    <span className="text-xs text-[#475569] font-mono">
                       Step {currentStep.step} of 05 • {currentStep.title}
                     </span>
-                    <span className="text-xs font-mono text-zinc-700 bg-zinc-100 border border-zinc-200 px-2 py-0.5 rounded">
+                    <span className="text-xs font-mono text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded">
                       Sample data
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-bold text-zinc-950">
+                  <h3 className="text-lg font-bold text-[#0F172A]">
                     {currentStep.simulation.headline}
                   </h3>
 
-                  <p className="text-base text-zinc-700 leading-relaxed font-normal">
+                  <p className="text-base text-[#475569] leading-relaxed font-normal">
                     {currentStep.simulation.detail}
                   </p>
 
@@ -383,9 +383,9 @@ export function WorkflowVisual() {
                     {currentStep.simulation.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-800 text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] text-xs font-medium"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-700 shrink-0" aria-hidden="true" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB] shrink-0" aria-hidden="true" />
                         <span>{tag}</span>
                       </span>
                     ))}
@@ -395,10 +395,10 @@ export function WorkflowVisual() {
                 {/* Right Output & Step Navigation */}
                 <div className="flex flex-col items-end justify-between gap-4 shrink-0">
                   <div className="text-right">
-                    <span className="font-mono text-xs uppercase tracking-wider text-zinc-600 block">
+                    <span className="font-mono text-xs uppercase tracking-wider text-[#475569] block">
                       {currentStep.outputLabel}
                     </span>
-                    <span className="font-mono text-lg font-black text-amber-900 block mt-0.5">
+                    <span className="font-mono text-lg font-black text-[#1D4ED8] block mt-0.5">
                       {currentStep.metric}
                     </span>
                   </div>
@@ -411,7 +411,7 @@ export function WorkflowVisual() {
                         setIsAutoPlaying(false);
                       }}
                       aria-label="Previous workflow step"
-                      className="min-h-[44px] px-4 py-2 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800 text-sm font-semibold cursor-pointer transition-colors"
+                      className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold cursor-pointer transition-colors"
                     >
                       ← Prev
                     </button>
@@ -423,7 +423,7 @@ export function WorkflowVisual() {
                         setIsAutoPlaying(false);
                       }}
                       aria-label="Next workflow step"
-                      className="min-h-[44px] px-4 py-2 rounded-xl border border-amber-500 bg-amber-400 hover:bg-amber-500 text-charcoal-950 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+                      className="min-h-[44px] px-4 py-2 rounded-xl border border-[#2563EB] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
                     >
                       <span>Next</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />

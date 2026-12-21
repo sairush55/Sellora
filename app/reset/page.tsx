@@ -32,12 +32,12 @@ export default function ResetPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
       <div className="text-center space-y-4 max-w-xs px-6">
         {/* Spinner */}
-        <div className="mx-auto w-12 h-12 rounded-full border-4 border-zinc-200 border-t-brand-500 animate-spin" />
-        <h1 className="text-lg font-bold text-zinc-900">Resetting all data…</h1>
-        <p className="text-sm text-zinc-500">
+        <div className="mx-auto w-12 h-12 rounded-full border-4 border-[#E2E8F0] border-t-[#2563EB] animate-spin" />
+        <h1 className="text-lg font-bold text-[#0F172A]">Resetting all data…</h1>
+        <p className="text-sm text-[#475569]">
           Clearing all shop data, products, sales, inventory and sessions.
           Redirecting to login in a moment.
         </p>

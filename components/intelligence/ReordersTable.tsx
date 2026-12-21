@@ -98,8 +98,8 @@ export function ReordersTable({
         );
       case "ORDER_SOON":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#EA580C]" />
             ORDER SOON
           </span>
         );
@@ -138,7 +138,7 @@ export function ReordersTable({
 
     if (days <= leadTime + 7) {
       return (
-        <span className="font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+        <span className="font-mono font-bold text-[#C2410C] bg-[#FFEDD5] px-2 py-0.5 rounded border border-[#FED7AA]">
           {days}d remaining
         </span>
       );
@@ -195,7 +195,7 @@ export function ReordersTable({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search SKU, product, vendor..."
-            className="w-full h-8 pl-8 pr-3 rounded-lg border border-zinc-200 text-xs bg-white focus:outline-hidden focus:border-brand-500 transition-colors"
+            className="w-full h-8 pl-8 pr-3 rounded-lg border border-zinc-200 text-xs bg-white focus:outline-hidden focus:border-[#2563EB] transition-colors"
           />
         </div>
       </div>
@@ -288,7 +288,7 @@ export function ReordersTable({
                         </div>
                         {item.demand.isLimitedData && (
                           <div
-                            className="text-[9px] text-amber-600 underline decoration-dotted cursor-help"
+                            className="text-[9px] text-[#EA580C] underline decoration-dotted cursor-help"
                             title="Demand estimate based on limited sales history."
                           >
                             Limited history
@@ -321,14 +321,14 @@ export function ReordersTable({
                       <td className="py-3 px-3 text-center font-mono">
                         {item.recommendedQuantity > 0 ? (
                           <div>
-                            <span className="font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded text-xs inline-block">
+                            <span className="font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded text-xs inline-block">
                               +{item.recommendedQuantity} {item.unit}
                             </span>
                             <div className="text-[10px] text-zinc-400 mt-0.5">
                               {formatINR(item.estimatedCost)}
                             </div>
                             {item.moqApplied && (
-                              <span className="text-[9px] text-amber-700 block font-semibold">
+                              <span className="text-[9px] text-[#C2410C] block font-semibold">
                                 MOQ applied
                               </span>
                             )}
@@ -391,7 +391,7 @@ export function ReordersTable({
                         <td colSpan={9} className="py-3 px-4 text-xs text-zinc-700">
                           <div className="p-3 bg-white rounded-lg border border-zinc-200/80 shadow-2xs space-y-2">
                             <div className="flex items-center gap-2 font-bold text-charcoal-950">
-                              <HelpCircle className="w-4 h-4 text-brand-600" />
+                              <HelpCircle className="w-4 h-4 text-[#2563EB]" />
                               <span>Algorithmic Rationale & Math Breakdown:</span>
                             </div>
                             <p className="leading-relaxed text-zinc-600">

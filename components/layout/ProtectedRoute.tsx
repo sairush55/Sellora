@@ -25,10 +25,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-zinc-50">
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#F8FAFC]">
         <SelloraLogo size="md" showTagline={false} />
-        <div className="mt-4 flex items-center gap-2 text-xs text-zinc-400 font-mono">
-          <div className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" />
+        <div className="mt-4 flex items-center gap-2 text-xs text-[#475569] font-mono">
+          <div className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-pulse" />
           Authenticating terminal session...
         </div>
       </div>

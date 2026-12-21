@@ -122,9 +122,35 @@ export const authService = {
           },
         });
         if (error) {
+          const lowerMsg = error.message.toLowerCase();
+          if (
+            lowerMsg.includes("fetch") ||
+            lowerMsg.includes("network") ||
+            lowerMsg.includes("paused") ||
+            lowerMsg.includes("inactive") ||
+            lowerMsg.includes("540") ||
+            lowerMsg.includes("503") ||
+            lowerMsg.includes("timeout") ||
+            lowerMsg.includes("unexpected token")
+          ) {
+            return {
+              user: null,
+              error: new Error(
+                "Unable to reach Supabase Auth (your Supabase project may be paused/inactive). Resume it in Supabase or use Quick Demo."
+              ),
+            };
+          }
           return { user: null, error: new Error(error.message) };
         }
         if (data.user) {
+          if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            return {
+              user: null,
+              error: new Error("An account with this email already exists. Please sign in or reset your password."),
+            };
+          }
+
+          const hasActiveSession = Boolean(data.session);
           const newShop = shopService.createShop(
             {
               name: resolvedShopName,
@@ -133,23 +159,26 @@ export const authService = {
               phone: "+91 98000 00000",
               email: cleanEmail,
             },
-            proposedShopId
+            proposedShopId,
+            hasActiveSession
           );
 
-          // Mirror locally so offline / paused fallback remains consistent in this browser
-          const accounts = this.getLocalAccounts();
-          accounts[cleanEmail] = {
-            id: data.user.id,
-            email: cleanEmail,
-            password: cleanPass,
-            name: cleanName,
-            shopId: newShop.id,
-            createdAt: data.user.created_at || new Date().toISOString(),
-          };
-          this.saveLocalAccounts(accounts);
+          // Mirror locally only when session is active so offline / paused fallback stays verified
+          if (hasActiveSession) {
+            const accounts = this.getLocalAccounts();
+            accounts[cleanEmail] = {
+              id: data.user.id,
+              email: cleanEmail,
+              password: cleanPass,
+              name: cleanName,
+              shopId: newShop.id,
+              createdAt: data.user.created_at || new Date().toISOString(),
+            };
+            this.saveLocalAccounts(accounts);
+          }
 
           // If email confirmation is required by Supabase, do not pretend session is signed in
-          if (!data.session) {
+          if (!hasActiveSession) {
             return {
               user: null,
               error: new Error(
@@ -171,6 +200,23 @@ export const authService = {
         }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Could not reach Supabase auth server.";
+        const lowerMsg = msg.toLowerCase();
+        if (
+          lowerMsg.includes("fetch") ||
+          lowerMsg.includes("network") ||
+          lowerMsg.includes("paused") ||
+          lowerMsg.includes("inactive") ||
+          lowerMsg.includes("540") ||
+          lowerMsg.includes("503") ||
+          lowerMsg.includes("timeout")
+        ) {
+          return {
+            user: null,
+            error: new Error(
+              "Unable to reach Supabase Auth (your Supabase project may be paused/inactive). Resume it in Supabase or use Quick Demo."
+            ),
+          };
+        }
         return { user: null, error: new Error(msg) };
       }
     }
@@ -263,7 +309,16 @@ export const authService = {
             };
           }
           // If Supabase returned network failure / paused error, try verified local browser cache
-          if (lowerMsg.includes("fetch") || lowerMsg.includes("network")) {
+          if (
+            lowerMsg.includes("fetch") ||
+            lowerMsg.includes("network") ||
+            lowerMsg.includes("paused") ||
+            lowerMsg.includes("inactive") ||
+            lowerMsg.includes("540") ||
+            lowerMsg.includes("503") ||
+            lowerMsg.includes("timeout") ||
+            lowerMsg.includes("unexpected token")
+          ) {
             const localFallback = this.verifyLocalCredentials(cleanEmail, cleanPass);
             if (localFallback.user) return localFallback;
             return {

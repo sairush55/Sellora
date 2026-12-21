@@ -21,8 +21,8 @@ export function HourlyDistributionChart({ data }: HourlyDistributionChartProps) 
             <h3 className="text-sm font-bold text-charcoal-950">
               Sales by Hour (24h Velocity)
             </h3>
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
-              <Zap className="w-3 h-3 text-amber-600" />
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] font-semibold">
+              <Zap className="w-3 h-3 text-[#2563EB]" />
               Peak: {peakHour?.label} ({formatINR(peakHour?.revenue || 0)})
             </span>
           </div>
@@ -54,9 +54,9 @@ export function HourlyDistributionChart({ data }: HourlyDistributionChartProps) 
                   style={{ height: `${heightPct}%` }}
                   className={`w-full max-w-[20px] mx-auto rounded-t-xs transition-all ${
                     isPeak
-                      ? "bg-amber-500 hover:bg-amber-600 shadow-xs"
+                      ? "bg-[#2563EB] hover:bg-[#1D4ED8] shadow-xs"
                       : point.revenue > 0
-                      ? "bg-charcoal-800 hover:bg-emerald-600 opacity-90"
+                      ? "bg-[#0F172A] hover:bg-[#2563EB] opacity-90"
                       : "bg-zinc-100 opacity-50"
                   }`}
                 />

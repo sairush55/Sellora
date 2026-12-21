@@ -29,8 +29,8 @@ export function FaqSection() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section className="section-py bg-white border-t border-[#ECECE6]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-24">
+      <section className="section-py bg-white border-t border-[#E2E8F0]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-24">
           {/* 3 Honest Trust Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <motion.article
@@ -40,13 +40,13 @@ export function FaqSection() {
               transition={{ duration: 0.22 }}
               className="surface-card surface-card-hover p-6 sm:p-7"
             >
-              <div className="w-11 h-11 rounded-2xl bg-[#FEF9C3] border border-[#FEF08A] text-[#1A1A1A] flex items-center justify-center mb-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center mb-4">
                 <Sparkles strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
               </div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-2">
+              <h2 className="text-xl font-bold text-[#0F172A] mb-2">
                 {t.landing.trustFreeTitle}
               </h2>
-              <p className="text-base text-[#5F6368] leading-[1.6]">
+              <p className="text-base text-[#475569] leading-[1.6]">
                 {t.landing.trustFreeDesc}
               </p>
             </motion.article>
@@ -61,10 +61,10 @@ export function FaqSection() {
               <div className="w-11 h-11 rounded-2xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mb-4">
                 <ShieldCheck strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
               </div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-2">
+              <h2 className="text-xl font-bold text-[#0F172A] mb-2">
                 {t.landing.trustPrivacyTitle}
               </h2>
-              <p className="text-base text-[#5F6368] leading-[1.6]">
+              <p className="text-base text-[#475569] leading-[1.6]">
                 {t.landing.trustPrivacyDesc}
               </p>
             </motion.article>
@@ -76,13 +76,13 @@ export function FaqSection() {
               transition={{ duration: 0.22, delay: 0.1 }}
               className="surface-card surface-card-hover p-6 sm:p-7"
             >
-              <div className="w-11 h-11 rounded-2xl bg-[#FAFAF7] border border-[#ECECE6] text-[#1A1A1A] flex items-center justify-center mb-4">
+              <div className="w-11 h-11 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center mb-4">
                 <User strokeWidth={1.5} className="w-5 h-5" aria-hidden="true" />
               </div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-2">
+              <h2 className="text-xl font-bold text-[#0F172A] mb-2">
                 {t.landing.trustAboutTitle}
               </h2>
-              <p className="text-base text-[#5F6368] leading-[1.6]">
+              <p className="text-base text-[#475569] leading-[1.6]">
                 {t.landing.trustAboutDesc}
               </p>
             </motion.article>
@@ -91,13 +91,13 @@ export function FaqSection() {
           {/* Interactive FAQ Accordion */}
           <div id="faq" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-4">
-              <span className="text-xs font-semibold uppercase tracking-widest text-[#5F6368] block mb-2">
+              <span className="text-label-caps text-[#475569] block mb-2">
                 {t.landing.navFaq}
               </span>
-              <h2 className="text-[32px] sm:text-[38px] font-bold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
+              <h2 className="text-section-title text-[#0F172A]">
                 {t.landing.faqTitle}
               </h2>
-              <p className="mt-3 text-base text-[#5F6368] leading-[1.6]">
+              <p className="mt-3 text-base text-[#475569] leading-[1.6]">
                 {t.landing.faqSub}
               </p>
             </div>
@@ -110,7 +110,7 @@ export function FaqSection() {
                 return (
                   <div
                     key={item.id}
-                    className="rounded-[16px] border border-[#ECECE6] bg-[#FAFAF7]/50 overflow-hidden transition-colors"
+                    className="rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC]/50 overflow-hidden transition-colors"
                   >
                     <h3 className="m-0">
                       <button
@@ -119,13 +119,13 @@ export function FaqSection() {
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => setOpenIndex(isOpen ? null : idx)}
-                        className="w-full min-h-[56px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left text-base sm:text-lg font-semibold text-[#1A1A1A] hover:bg-white transition-colors cursor-pointer"
+                        className="w-full min-h-[56px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left text-base sm:text-lg font-semibold text-[#0F172A] hover:bg-white transition-colors cursor-pointer"
                       >
                         <span>{item.question}</span>
                         <ChevronDown
                           strokeWidth={1.5}
-                          className={`w-5 h-5 text-[#5F6368] shrink-0 transition-transform duration-200 ${
-                            isOpen ? "rotate-180 text-[#1A1A1A]" : ""
+                          className={`w-5 h-5 text-[#475569] shrink-0 transition-transform duration-200 ${
+                            isOpen ? "rotate-180 text-[#2563EB]" : ""
                           }`}
                           aria-hidden="true"
                         />
@@ -136,7 +136,7 @@ export function FaqSection() {
                         id={panelId}
                         role="region"
                         aria-labelledby={buttonId}
-                        className="px-5 sm:px-6 pb-5 pt-1 text-base text-[#5F6368] leading-[1.6] bg-white border-t border-[#ECECE6]"
+                        className="px-5 sm:px-6 pb-5 pt-1 text-base text-[#475569] leading-[1.6] bg-white border-t border-[#E2E8F0]"
                       >
                         {item.answer}
                       </div>
@@ -153,26 +153,26 @@ export function FaqSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.24 }}
-            className="rounded-[16px] border border-[#ECECE6] bg-[#FAFAF7] p-8 sm:p-12 text-center shadow-card"
+            className="rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] p-8 sm:p-12 text-center shadow-card"
           >
-            <h2 className="text-[30px] sm:text-[38px] font-bold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15] max-w-2xl mx-auto">
+            <h2 className="text-[30px] sm:text-[38px] font-bold text-[#0F172A] tracking-[-0.02em] leading-[1.15] max-w-2xl mx-auto">
               {t.landing.ctaTitle}
             </h2>
-            <p className="mt-3 text-base sm:text-lg text-[#5F6368] max-w-xl mx-auto leading-[1.6]">
+            <p className="mt-3 text-base sm:text-lg text-[#475569] max-w-xl mx-auto leading-[1.6]">
               {t.landing.ctaSub}
             </p>
             <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 max-w-md sm:max-w-none mx-auto">
               <button
                 type="button"
                 onClick={() => loginDemo()}
-                className="min-h-[48px] px-7 py-3 rounded-xl text-base font-semibold text-[#1A1A1A] bg-[#eab308] hover:bg-[#facc15] active:scale-[0.98] shadow-accent inline-flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer"
+                className="min-h-[48px] px-7 py-3 rounded-xl text-base font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.98] shadow-accent inline-flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer"
               >
                 <Store strokeWidth={1.5} className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t.common.tryDemoStore}</span>
               </button>
               <Link
                 href="/signup"
-                className="min-h-[48px] px-7 py-3 rounded-xl text-base font-semibold text-[#1A1A1A] bg-white border border-[#ECECE6] hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98] shadow-subtle inline-flex items-center justify-center gap-2 transition-all duration-150"
+                className="min-h-[48px] px-7 py-3 rounded-xl text-base font-bold text-[#0F172A] bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:scale-[0.98] shadow-subtle inline-flex items-center justify-center gap-2 transition-all duration-150"
               >
                 <span>{t.common.registerShop}</span>
                 <ArrowRight strokeWidth={1.5} className="w-4 h-4 shrink-0" aria-hidden="true" />

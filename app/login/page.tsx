@@ -76,43 +76,43 @@ function LoginForm() {
 
   return (
     <div className="w-full">
-      <div className="flex flex-col items-center mb-5 text-center">
-        <Link href="/" className="inline-flex flex-col items-center mb-3 focus:outline-hidden hover:opacity-90 transition-opacity">
-          <SelloraLogo size="md" showTagline={true} />
+      <div className="flex flex-col items-center mb-4 text-center">
+        <Link href="/" className="inline-flex flex-col items-center mb-2 focus:outline-hidden hover:opacity-90 transition-opacity">
+          <SelloraLogo size="md" showTagline={false} />
         </Link>
-        <h1 className="text-2xl font-extrabold text-charcoal-950 tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-[-0.02em]">
           Welcome back
         </h1>
-        <p className="text-xs text-zinc-500 mt-1 max-w-xs mx-auto leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#475569] mt-0.5 max-w-xs mx-auto leading-snug">
           Sign in to your SELLORA retail terminal
         </p>
 
-        <div className="mt-3">
+        <div className="mt-2.5">
           {isSupabase ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
+              <ShieldCheck strokeWidth={1.5} className="w-3.5 h-3.5 text-[#16A34A]" />
               Supabase Cloud Auth Active
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">
-              <Database className="w-3.5 h-3.5 text-zinc-500" />
-              Browser Account Mode (Saved in this browser)
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]">
+              <Database strokeWidth={1.5} className="w-3.5 h-3.5 text-[#475569]" />
+              Browser Account Mode (Local to this browser)
             </span>
           )}
         </div>
       </div>
 
       {/* Dedicated Demo Account Access */}
-      <div className="mb-6 space-y-2">
+      <div className="mb-4 space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-zinc-700 tracking-tight flex items-center gap-1.5 font-mono uppercase">
-            <Store className="w-3.5 h-3.5 text-brand-600" />
+          <span className="text-xs font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
+            <Store strokeWidth={1.5} className="w-3.5 h-3.5 text-[#1D4ED8]" />
             Quick Demo Account
           </span>
           <button
             type="button"
             onClick={handleFillDemoCreds}
-            className="text-[11px] font-semibold text-amber-900 hover:text-amber-700 underline underline-offset-2 cursor-pointer"
+            className="min-h-[36px] px-2 text-xs font-bold text-[#1D4ED8] hover:text-[#2563EB] underline underline-offset-2 cursor-pointer"
           >
             Fill Credentials
           </button>
@@ -120,41 +120,50 @@ function LoginForm() {
         <button
           type="button"
           onClick={() => loginDemo("shop-ravi-stores")}
-          className="w-full flex items-center justify-between p-3 rounded-xl border border-zinc-200 bg-zinc-50/80 hover:bg-amber-50/60 hover:border-amber-300 transition-all text-left group cursor-pointer shadow-2xs"
+          className="w-full min-h-[52px] flex items-center justify-between px-3.5 py-2.5 rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EFF6FF] hover:border-[#2563EB] transition-all text-left group cursor-pointer shadow-subtle"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-zinc-900 group-hover:text-amber-800">
+              <span className="text-sm font-bold text-[#0F172A]">
                 Ravi Stores
               </span>
-              <span className="text-[10px] font-semibold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+              <span className="text-[11px] font-bold text-[#1D4ED8] bg-[#EFF6FF] px-2 py-0.5 rounded-full border border-[#BFDBFE]">
                 1-Click Demo
               </span>
             </div>
-            <p className="text-[11px] text-zinc-600 truncate mt-0.5">
-              Email: <code className="font-mono text-zinc-800 font-semibold">ravi@ravistores.in</code> • Pass: <code className="font-mono text-zinc-800 font-semibold bg-zinc-200/70 px-1 rounded">sellora123</code>
+            <p className="text-xs text-[#475569] truncate mt-0.5">
+              <code className="font-mono text-[#0F172A] font-bold">ravi@ravistores.in</code> • Pass: <code className="font-mono text-[#0F172A] font-bold bg-[#E2E8F0] px-1.5 py-0.5 rounded">sellora123</code>
             </p>
           </div>
-          <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-amber-600 shrink-0 ml-2 group-hover:translate-x-0.5 transition-all" />
+          <ArrowRight strokeWidth={1.5} className="w-4 h-4 text-[#475569] group-hover:text-[#0F172A] shrink-0 ml-2 group-hover:translate-x-0.5 transition-all" />
         </button>
       </div>
 
-      <div className="relative my-4">
+      <div className="relative my-3">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-zinc-200" />
+          <div className="w-full border-t border-[#E2E8F0]" />
         </div>
-        <div className="relative flex justify-center text-[10px] uppercase font-mono">
-          <span className="bg-white px-2 text-zinc-400">Or sign in with password</span>
+        <div className="relative flex justify-center text-xs uppercase tracking-wider">
+          <span className="bg-white px-2.5 text-[#475569]">Or sign in with password</span>
         </div>
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium leading-relaxed">
-          {error}
+        <div role="alert" className="mb-3.5 p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium leading-relaxed space-y-2">
+          <p>{error}</p>
+          {error.includes("No account found") && email.trim() && (
+            <Link
+              href={`/signup?email=${encodeURIComponent(email.trim())}`}
+              className="inline-flex items-center gap-1 font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] px-2.5 py-1.5 rounded-lg transition-colors"
+            >
+              Register {email.trim()} now
+              <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3">
         <Input
           label="Store Email"
           type="email"
@@ -177,9 +186,9 @@ function LoginForm() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="p-1 text-zinc-500 hover:text-zinc-800 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] -mr-2.5 flex items-center justify-center text-[#475569] hover:text-[#0F172A] cursor-pointer"
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? <EyeOff strokeWidth={1.5} className="w-4 h-4" /> : <Eye strokeWidth={1.5} className="w-4 h-4" />}
             </button>
           }
           value={password}
@@ -188,11 +197,11 @@ function LoginForm() {
         />
 
         <div className="flex items-center justify-between text-xs">
-          <label className="flex items-center gap-2 text-zinc-600 cursor-pointer">
+          <label className="flex items-center gap-2 text-[#475569] cursor-pointer min-h-[44px]">
             <input
               type="checkbox"
               defaultChecked
-              className="rounded border-zinc-300 text-brand-600 focus:ring-brand-500"
+              className="w-4 h-4 rounded border-[#E2E8F0] accent-[#2563EB] text-[#2563EB] focus:ring-[#2563EB]"
             />
             Remember terminal
           </label>
@@ -203,7 +212,7 @@ function LoginForm() {
               setResetEmail((prev) => prev || email);
               setResetFeedback(null);
             }}
-            className="font-semibold text-amber-800 hover:text-amber-900 underline underline-offset-2 cursor-pointer"
+            className="min-h-[44px] px-1 font-bold text-[#1D4ED8] hover:text-[#2563EB] underline underline-offset-2 cursor-pointer"
           >
             {showReset ? "Close reset" : "Forgot password?"}
           </button>
@@ -213,24 +222,24 @@ function LoginForm() {
           type="submit"
           variant="primary"
           size="md"
-          className="w-full font-semibold mt-2"
+          className="w-full mt-2"
           isLoading={isSubmitting}
         >
           Sign In to Terminal
-          <ArrowRight className="w-4 h-4 ml-1.5" />
+          <ArrowRight strokeWidth={1.5} className="w-4 h-4" />
         </Button>
       </form>
 
       {showReset && (
         <form
           onSubmit={handleResetPassword}
-          className="mt-4 p-4 rounded-xl border border-zinc-200 bg-zinc-50/80 space-y-3"
+          className="mt-4 p-4 rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] space-y-3"
         >
-          <div className="flex items-center gap-2 text-xs font-bold text-zinc-900">
-            <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+          <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+            <KeyRound strokeWidth={1.5} className="w-4 h-4 text-[#2563EB]" />
             <span>{isSupabase ? "Send Password Reset Email" : "Reset Browser Account Password"}</span>
           </div>
-          <p className="text-[11px] text-zinc-500 leading-relaxed">
+          <p className="text-xs text-[#475569] leading-relaxed">
             {isSupabase
               ? "Enter your account email and we will send a Supabase password reset link."
               : "Accounts saved in this browser can reset their password directly below."}
@@ -255,10 +264,10 @@ function LoginForm() {
           )}
           {resetFeedback && (
             <div
-              className={`p-2.5 rounded-lg text-xs font-medium border ${
+              className={`p-2.5 rounded-xl text-xs font-medium border ${
                 resetFeedback.type === "success"
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-red-50 border-red-200 text-red-700"
+                  ? "bg-[#DCFCE7] border-[#BBF7D0] text-[#15803D]"
+                  : "bg-[#FEE2E2] border-[#FECACA] text-[#B91C1C]"
               }`}
             >
               {resetFeedback.text}
@@ -270,11 +279,11 @@ function LoginForm() {
         </form>
       )}
 
-      <p className="text-center text-xs text-zinc-500 mt-6">
+      <p className="text-center text-xs text-[#475569] mt-4">
         New store owner?{" "}
         <Link
           href="/signup"
-          className="font-semibold text-amber-900 hover:text-amber-700 underline underline-offset-2"
+          className="font-bold text-[#1D4ED8] hover:text-[#2563EB] underline underline-offset-2"
         >
           Register your shop
         </Link>
@@ -292,7 +301,7 @@ export default function LoginPage() {
     >
       <Suspense
         fallback={
-          <div className="py-12 text-center text-xs text-zinc-400 font-mono">
+          <div className="py-12 text-center text-xs text-[#475569] font-mono">
             Loading terminal login...
           </div>
         }

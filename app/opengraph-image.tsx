@@ -15,37 +15,38 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#FAFAF7",
+          backgroundColor: "#F8FAFC",
           padding: "72px 80px",
           fontFamily: "sans-serif",
-          color: "#1A1A1A",
+          color: "#0F172A",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              width: "44px",
-              height: "44px",
-              borderRadius: "12px",
-              backgroundColor: "#eab308",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "24px",
-              fontWeight: 800,
-              color: "#1A1A1A",
-            }}
-          >
-            S
-          </div>
+          <svg width="52" height="52" viewBox="0 0 40 40" fill="none">
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="#2563EB" />
+            <path
+              d="M14 27.8H24A3.9 3.9 0 0 0 24 20H18.5"
+              stroke="#DBEAFE"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M26 12.2H16A3.9 3.9 0 0 0 16 20H21.5"
+              stroke="#FFFFFF"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span
             style={{
-              fontSize: "28px",
+              fontSize: "32px",
               fontWeight: 800,
-              letterSpacing: "-0.02em",
+              letterSpacing: "-0.03em",
             }}
           >
-            SELLORA
+            Sellora
           </span>
         </div>
 
@@ -63,7 +64,7 @@ export default function OpenGraphImage() {
           <div
             style={{
               fontSize: "28px",
-              color: "#5F6368",
+              color: "#475569",
               lineHeight: 1.4,
             }}
           >
@@ -76,17 +77,17 @@ export default function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid #ECECE6",
+            borderTop: "1px solid #E2E8F0",
             paddingTop: "28px",
             fontSize: "22px",
-            color: "#5F6368",
+            color: "#475569",
           }}
         >
           <span>Free for early users</span>
           <span
             style={{
-              backgroundColor: "#eab308",
-              color: "#1A1A1A",
+              backgroundColor: "#2563EB",
+              color: "#FFFFFF",
               padding: "10px 24px",
               borderRadius: "12px",
               fontWeight: 700,

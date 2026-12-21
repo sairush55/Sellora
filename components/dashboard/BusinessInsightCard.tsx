@@ -44,10 +44,10 @@ export function BusinessInsightCard() {
 
   return (
     <Card>
-      <CardHeader className="pb-3 border-b border-[#ECECE6]">
+      <CardHeader className="pb-3 border-b border-[#E2E8F0]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-[#FEF9C3] border border-[#FEF08A] flex items-center justify-center text-[#713F12]">
+            <div className="h-8 w-8 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#1D4ED8]">
               <Lightbulb strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
             </div>
             <CardTitle>{t.dashboard.shopNotes}</CardTitle>
@@ -72,7 +72,7 @@ export function BusinessInsightCard() {
           insights.slice(0, 3).map((insight) => (
             <div
               key={insight.id}
-              className="p-4 rounded-2xl border border-[#ECECE6] bg-[#FAFAF7]/50 hover:bg-white transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="p-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/50 hover:bg-white transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-start gap-3 min-w-0">
                 <div className="mt-0.5">
@@ -81,26 +81,26 @@ export function BusinessInsightCard() {
                   ) : insight.severity === "positive" ? (
                     <TrendingUp strokeWidth={1.5} className="w-4 h-4 text-[#16A34A] shrink-0" aria-hidden="true" />
                   ) : (
-                    <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-[#1A1A1A] shrink-0" aria-hidden="true" />
+                    <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-[#0F172A] shrink-0" aria-hidden="true" />
                   )}
                 </div>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-[#1A1A1A]">{insight.title}</h3>
+                    <h3 className="text-sm font-semibold text-[#0F172A]">{insight.title}</h3>
                     {insight.metric && (
-                      <span className="text-xs font-medium text-[#5F6368] bg-white border border-[#ECECE6] px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="text-xs font-medium text-[#475569] bg-white border border-[#E2E8F0] px-2 py-0.5 rounded-full tabular-nums">
                         {insight.metric}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-[#5F6368] leading-snug">{insight.message}</p>
+                  <p className="text-sm text-[#475569] leading-snug">{insight.message}</p>
                 </div>
               </div>
 
               <div className="shrink-0 sm:self-center">
                 <Link
                   href="/analytics"
-                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#1A1A1A] hover:bg-[#FEF9C3] transition-colors"
+                  className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF] transition-colors"
                 >
                   <span>View Analytics</span>
                   <ArrowUpRight strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />

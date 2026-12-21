@@ -5,9 +5,11 @@ import { useShop } from "@/hooks/useShop";
 import { categoryService } from "@/services/categoryService";
 import { productService } from "@/services/productService";
 import { Category, CategoryInput } from "@/types/inventory";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Modal } from "@/components/ui/Modal";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
 import { CategoryModal } from "@/components/inventory/CategoryModal";
 import {
   Tag,
@@ -15,10 +17,8 @@ import {
   Plus,
   Edit2,
   Trash2,
-  Boxes,
   CheckCircle2,
   AlertCircle,
-  ArrowRight,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -90,62 +90,57 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-zinc-200/80">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-charcoal-950 tracking-tight">
-              Product Categories
-            </h1>
-            <Badge variant="healthy" dot>
-              {categories.length} Categories
-            </Badge>
-          </div>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Organize catalog SKUs into reporting groups, shelf aisles, and margin buckets
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Link href="/inventory/products">
-            <Button variant="outline" size="sm" className="text-xs">
-              View All SKUs
+      <PageHeader
+        title="Product Categories"
+        description="Organize your products into shelf aisles and reporting groups"
+        badge={
+          <Badge variant="healthy" dot>
+            {categories.length} Categories
+          </Badge>
+        }
+        actions={
+          <>
+            <Link href="/inventory/products">
+              <Button variant="outline" size="sm">
+                View All SKUs
+              </Button>
+            </Link>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setEditingCategory(null);
+                setIsModalOpen(true);
+              }}
+            >
+              <Plus strokeWidth={1.5} className="w-4 h-4" />
+              <span>Add Category</span>
             </Button>
-          </Link>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setEditingCategory(null);
-              setIsModalOpen(true);
-            }}
-            className="text-xs font-semibold gap-1.5 shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            Add Category
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {feedback && (
         <div
-          className={`p-3 rounded-lg text-xs font-semibold flex items-center justify-between transition-all ${
+          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all ${
             feedback.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-              : "bg-red-50 text-red-800 border border-red-200"
+              ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
+              : "bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-red-600" />
+              <AlertCircle strokeWidth={1.5} className="w-4 h-4 shrink-0" />
             )}
             <span>{feedback.message}</span>
           </div>
           <button
+            type="button"
             onClick={() => setFeedback(null)}
-            className="text-zinc-400 hover:text-zinc-600 font-bold ml-4"
+            aria-label="Dismiss notification"
+            className="min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center font-bold cursor-pointer"
           >
             ×
           </button>
@@ -153,93 +148,91 @@ export default function CategoriesPage() {
       )}
 
       {/* Search Bar */}
-      <div className="p-4 rounded-xl bg-white border border-zinc-200/90 shadow-2xs flex items-center justify-between gap-3">
+      <div className="surface-card p-4 flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+          <Search strokeWidth={1.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#475569]" />
           <input
             type="text"
             placeholder="Search category name or description..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 rounded-lg border border-zinc-200 text-xs bg-zinc-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E2E8F0] text-sm text-[#0F172A] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#0F172A]"
           />
         </div>
-        <span className="text-xs text-zinc-400 font-mono hidden sm:inline-block">
+        <span className="text-xs text-[#475569] hidden sm:inline-block tabular-nums">
           Showing {filtered.length} categories
         </span>
       </div>
 
       {/* Categories Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-50 border-b border-zinc-200/80 text-[11px] uppercase font-semibold text-zinc-500 font-mono">
-                <tr>
-                  <th className="py-3 px-4">Category Name</th>
-                  <th className="py-3 px-4">Description</th>
-                  <th className="py-3 px-3 text-center">Linked Products</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 font-normal">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-12 text-center text-zinc-400 text-xs">
-                      No categories found matching your search.
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((cat) => (
-                    <tr key={cat.id} className="hover:bg-zinc-50/70 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-zinc-900">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-7 w-7 rounded-md bg-zinc-100 flex items-center justify-center text-zinc-600">
-                            <Tag className="w-3.5 h-3.5" />
-                          </div>
-                          <span>{cat.name}</span>
-                        </div>
-                      </td>
+      <div className="surface-card overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Category Name</TableHead>
+              <TableHead>Description</TableHead>
+              <TableHead className="text-center">Linked Products</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="py-12 text-center text-[#475569]">
+                  No categories found matching your search.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtered.map((cat) => (
+                <TableRow key={cat.id}>
+                  <TableCell className="font-semibold text-[#0F172A]">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-8 w-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#475569]">
+                        <Tag strokeWidth={1.5} className="w-4 h-4" />
+                      </div>
+                      <span>{cat.name}</span>
+                    </div>
+                  </TableCell>
 
-                      <td className="py-3.5 px-4 text-zinc-600 max-w-md truncate">
-                        {cat.description || "—"}
-                      </td>
+                  <TableCell className="text-[#475569] max-w-md truncate">
+                    {cat.description || "—"}
+                  </TableCell>
 
-                      <td className="py-3.5 px-3 text-center font-mono">
-                        <span className="font-semibold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded">
-                          {cat.productCount || 0} SKUs
-                        </span>
-                      </td>
+                  <TableCell className="text-center tabular-nums">
+                    <Badge variant="neutral">{cat.productCount || 0} SKUs</Badge>
+                  </TableCell>
 
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => {
-                              setEditingCategory(cat);
-                              setIsModalOpen(true);
-                            }}
-                            title="Edit category"
-                            className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition-colors"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setDeletingCategory(cat)}
-                            title="Delete category"
-                            className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCategory(cat);
+                          setIsModalOpen(true);
+                        }}
+                        title="Edit category"
+                        aria-label={`Edit ${cat.name}`}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Edit2 strokeWidth={1.5} className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingCategory(cat)}
+                        title="Delete category"
+                        aria-label={`Delete ${cat.name}`}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#475569] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 strokeWidth={1.5} className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       {/* Category Modal */}
       <CategoryModal
@@ -253,45 +246,47 @@ export default function CategoriesPage() {
       />
 
       {/* Delete Confirmation Modal */}
-      {deletingCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <Card className="max-w-sm w-full p-6 text-center space-y-4 bg-white shadow-2xl">
-            <div className="mx-auto h-12 w-12 rounded-full bg-red-100 flex items-center justify-center text-red-600">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-zinc-900">Delete Category</h3>
-              <p className="text-xs text-zinc-500 mt-1">
-                Are you sure you want to delete{" "}
-                <strong className="text-zinc-800">{deletingCategory.name}</strong>?
-                {deletingCategory.productCount && deletingCategory.productCount > 0 ? (
-                  <span className="block mt-2 text-amber-700 font-semibold">
-                    Warning: {deletingCategory.productCount} products are linked to this category.
-                  </span>
-                ) : null}
-              </p>
-            </div>
-            <div className="flex items-center gap-3 pt-2">
-              <Button
-                variant="outline"
-                size="md"
-                className="flex-1"
-                onClick={() => setDeletingCategory(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                size="md"
-                className="flex-1"
-                onClick={handleDeleteConfirm}
-              >
-                Delete Category
-              </Button>
-            </div>
-          </Card>
+      <Modal
+        isOpen={Boolean(deletingCategory)}
+        onClose={() => setDeletingCategory(null)}
+        title="Delete Category"
+        size="sm"
+      >
+        <div className="text-center space-y-4">
+          <div className="mx-auto h-12 w-12 rounded-full bg-[#FEE2E2] flex items-center justify-center text-[#DC2626]">
+            <Trash2 strokeWidth={1.5} className="w-6 h-6" />
+          </div>
+          {deletingCategory && (
+            <p className="text-sm text-[#475569]">
+              Are you sure you want to delete{" "}
+              <strong className="text-[#0F172A]">{deletingCategory.name}</strong>?
+              {deletingCategory.productCount && deletingCategory.productCount > 0 ? (
+                <span className="block mt-2 text-[#9A3412] font-semibold">
+                  Warning: {deletingCategory.productCount} products are linked to this category.
+                </span>
+              ) : null}
+            </p>
+          )}
+          <div className="flex items-center gap-3 pt-2">
+            <Button
+              variant="outline"
+              size="md"
+              className="flex-1"
+              onClick={() => setDeletingCategory(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="md"
+              className="flex-1"
+              onClick={handleDeleteConfirm}
+            >
+              Delete Category
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

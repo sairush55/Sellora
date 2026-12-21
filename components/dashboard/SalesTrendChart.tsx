@@ -34,7 +34,7 @@ export function SalesTrendChart() {
 
   return (
     <Card className="flex flex-col justify-between">
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-3 border-b border-[#ECECE6]">
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-3 border-b border-[#E2E8F0]">
         <div>
           <div className="flex items-center gap-2">
             <CardTitle>
@@ -51,7 +51,7 @@ export function SalesTrendChart() {
         </div>
 
         {/* Range Selector */}
-        <div className="flex items-center rounded-xl border border-[#ECECE6] p-1 bg-[#FAFAF7] text-xs font-medium text-[#5F6368]">
+        <div className="flex items-center rounded-xl border border-[#E2E8F0] p-1 bg-[#F8FAFC] text-xs font-medium text-[#475569]">
           {[
             { id: "7d" as const, label: t.dashboard.range7d },
             { id: "today" as const, label: t.dashboard.rangeToday },
@@ -63,8 +63,8 @@ export function SalesTrendChart() {
               onClick={() => setActiveRange(tab.id)}
               className={`min-h-[36px] px-3 py-1 rounded-lg transition-all cursor-pointer ${
                 activeRange === tab.id
-                  ? "bg-white text-[#1A1A1A] shadow-subtle font-semibold"
-                  : "hover:text-[#1A1A1A]"
+                  ? "bg-[#EFF6FF] text-[#1D4ED8] shadow-subtle font-semibold"
+                  : "hover:text-[#0F172A]"
               }`}
             >
               {tab.label}
@@ -85,12 +85,12 @@ export function SalesTrendChart() {
                 className="flex-1 flex flex-col items-center h-full justify-end group relative cursor-pointer"
               >
                 {/* Tooltip Hover Pill */}
-                <div className="absolute -top-12 z-20 hidden group-hover:flex flex-col items-center bg-[#1A1A1A] text-white text-[11px] px-2.5 py-1 rounded-lg shadow-card pointer-events-none whitespace-nowrap tabular-nums">
+                <div className="absolute -top-12 z-20 hidden group-hover:flex flex-col items-center bg-[#0F172A] text-white text-[11px] px-2.5 py-1 rounded-lg shadow-card pointer-events-none whitespace-nowrap tabular-nums">
                   <span className="font-semibold">{point.label}</span>
-                  <span className="text-[#fde047] font-semibold">
+                  <span className="text-[#93C5FD] font-semibold">
                     {formatINR(point.revenue)}
                   </span>
-                  <span className="text-[10px] text-zinc-300">
+                  <span className="text-[10px] text-[#CBD5E1]">
                     {point.bills} bills • {point.units} units
                   </span>
                 </div>
@@ -99,14 +99,14 @@ export function SalesTrendChart() {
                 <div
                   className={`w-full rounded-t-lg transition-all duration-200 relative ${
                     point.revenue > 0
-                      ? "bg-[#1A1A1A] group-hover:bg-[#eab308]"
-                      : "bg-[#ECECE6] group-hover:bg-zinc-300"
+                      ? "bg-[#2563EB] group-hover:bg-[#1D4ED8]"
+                      : "bg-[#E2E8F0] group-hover:bg-[#CBD5E1]"
                   }`}
                   style={{ height: `${heightPct}%` }}
                 />
 
                 {/* Time Axis label */}
-                <span className="text-[10px] font-medium text-[#5F6368] mt-2 truncate group-hover:text-[#1A1A1A] tabular-nums">
+                <span className="text-[10px] font-medium text-[#475569] mt-2 truncate group-hover:text-[#0F172A] tabular-nums">
                   {point.label}
                 </span>
               </div>

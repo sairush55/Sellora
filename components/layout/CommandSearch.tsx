@@ -176,15 +176,15 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
       aria-label="Quick command search"
     >
       <div
-        className="fixed inset-0 bg-[#1A1A1A]/35 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#0F172A]/35 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-xl rounded-[16px] border border-[#ECECE6] bg-white shadow-card-hover overflow-hidden">
+      <div className="relative z-10 w-full max-w-xl rounded-[16px] border border-[#E2E8F0] bg-white shadow-card-hover overflow-hidden">
         {/* Search Input Row */}
-        <div className="flex items-center gap-3 px-4 border-b border-[#ECECE6]">
-          <Search strokeWidth={1.5} className="w-5 h-5 text-[#5F6368] shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-3 px-4 border-b border-[#E2E8F0]">
+          <Search strokeWidth={1.5} className="w-5 h-5 text-[#475569] shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -193,13 +193,13 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
             onKeyDown={handleInputKeyDown}
             placeholder={t.common.searchPlaceholder}
             aria-label="Search pages and products"
-            className="w-full h-14 text-sm sm:text-base text-[#1A1A1A] placeholder:text-[#5F6368] bg-transparent border-0 outline-none focus:ring-0"
+            className="w-full h-14 text-sm sm:text-base text-[#0F172A] placeholder:text-[#475569] bg-transparent border-0 outline-none focus:ring-0"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#5F6368] hover:text-[#1A1A1A] hover:bg-[#FAFAF7] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
           >
             <X strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -208,7 +208,7 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
         {/* Results */}
         <div className="max-h-[60vh] overflow-y-auto p-2 space-y-1">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#5F6368]">
+            <div className="py-10 text-center text-sm text-[#475569]">
               No matching pages or products for &ldquo;{query}&rdquo;.
             </div>
           ) : (
@@ -222,16 +222,16 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
                   onClick={() => handleSelect(item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full min-h-[48px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                    active ? "bg-[#FEF9C3] text-[#1A1A1A]" : "hover:bg-[#FAFAF7] text-[#1A1A1A]"
+                    active ? "bg-[#EFF6FF] text-[#1D4ED8]" : "hover:bg-[#F8FAFC] text-[#0F172A]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-white border border-[#ECECE6] flex items-center justify-center text-[#1A1A1A] shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] shrink-0">
                       <Icon strokeWidth={1.5} className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate">{item.title}</p>
-                      <p className="text-xs text-[#5F6368] truncate">{item.subtitle}</p>
+                      <p className="text-xs text-[#475569] truncate">{item.subtitle}</p>
                     </div>
                   </div>
 
@@ -242,11 +242,11 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
                       </Badge>
                     )}
                     {item.priceText && (
-                      <span className="text-xs font-semibold text-[#1A1A1A] tabular-nums">
+                      <span className="text-xs font-semibold text-[#0F172A] tabular-nums">
                         {item.priceText}
                       </span>
                     )}
-                    <ArrowRight strokeWidth={1.5} className="w-4 h-4 text-[#5F6368]" aria-hidden="true" />
+                    <ArrowRight strokeWidth={1.5} className="w-4 h-4 text-[#475569]" aria-hidden="true" />
                   </div>
                 </button>
               );
@@ -255,19 +255,19 @@ export function CommandSearch({ isOpen, onOpen, onClose }: CommandSearchProps) {
         </div>
 
         {/* Footer Hints */}
-        <div className="px-4 py-2.5 bg-[#FAFAF7] border-t border-[#ECECE6] flex items-center justify-between text-xs text-[#5F6368]">
+        <div className="px-4 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#ECECE6] text-[11px] font-medium">↑↓</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[11px] font-medium">↑↓</kbd>
               navigate
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#ECECE6] text-[11px] font-medium">Enter</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[11px] font-medium">Enter</kbd>
               open
             </span>
           </div>
           <span className="inline-flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#ECECE6] text-[11px] font-medium">Esc</kbd>
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[11px] font-medium">Esc</kbd>
             close
           </span>
         </div>

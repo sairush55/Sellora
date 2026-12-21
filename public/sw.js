@@ -1,4 +1,4 @@
-const CACHE_VERSION = "sellora-offline-v2";
+const CACHE_VERSION = "sellora-offline-v6";
 
 const PRECACHE_ASSETS = [
   "/",
@@ -14,11 +14,11 @@ const PRECACHE_ASSETS = [
   "/privacy",
   "/terms",
   "/contact",
-  "/icon.svg",
-  "/favicon.png",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/apple-touch-icon.png",
+  "/icon.svg?v=6",
+  "/favicon.png?v=6",
+  "/icon-192.png?v=6",
+  "/icon-512.png?v=6",
+  "/apple-touch-icon.png?v=6",
   "/manifest.webmanifest",
 ];
 

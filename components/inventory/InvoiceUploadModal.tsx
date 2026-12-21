@@ -263,7 +263,7 @@ export function InvoiceUploadModal({
         {/* Header */}
         <div className="px-5 py-4 bg-zinc-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand-600/30 text-brand-400 border border-brand-500/30 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
             <div>
@@ -313,11 +313,11 @@ export function InvoiceUploadModal({
               }}
               className={`pb-2.5 px-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                 tabMode === "pdf"
-                  ? "border-brand-600 text-brand-900 bg-white rounded-t-lg -mb-[1px] shadow-2xs"
+                  ? "border-[#2563EB] text-[#1D4ED8] bg-white rounded-t-lg -mb-[1px] shadow-2xs"
                   : "border-transparent text-zinc-500 hover:text-zinc-800"
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-brand-600" />
+              <FileText className="w-3.5 h-3.5 text-[#2563EB]" />
               <span>Upload PDF File</span>
             </button>
 
@@ -329,7 +329,7 @@ export function InvoiceUploadModal({
               }}
               className={`pb-2.5 px-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                 tabMode === "text"
-                  ? "border-brand-600 text-brand-900 bg-white rounded-t-lg -mb-[1px] shadow-2xs"
+                  ? "border-[#2563EB] text-[#1D4ED8] bg-white rounded-t-lg -mb-[1px] shadow-2xs"
                   : "border-transparent text-zinc-500 hover:text-zinc-800"
               }`}
             >
@@ -352,11 +352,11 @@ export function InvoiceUploadModal({
                 onDrop={handleDrop}
                 className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition-all ${
                   dragOver
-                    ? "border-brand-500 bg-brand-50/50"
+                    ? "border-[#2563EB] bg-[#EFF6FF]"
                     : "border-zinc-200 bg-zinc-50/50 hover:bg-zinc-50 hover:border-zinc-300"
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 border border-brand-200/60 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+                <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] flex items-center justify-center mx-auto mb-3 shadow-2xs">
                   <UploadCloud className="w-6 h-6" />
                 </div>
 
@@ -394,11 +394,11 @@ export function InvoiceUploadModal({
 
                 {/* Helpful fallback if PDF had text but failed parsing */}
                 {rawTextPreview && (
-                  <div className="mt-4 p-3 bg-amber-50 border border-amber-200/80 rounded-xl text-left text-xs">
-                    <p className="font-semibold text-amber-900">
+                  <div className="mt-4 p-3 bg-[#FFEDD5] border border-[#FED7AA] rounded-xl text-left text-xs">
+                    <p className="font-semibold text-[#C2410C]">
                       📄 Text was extracted from your PDF ({rawTextPreview.length} characters)
                     </p>
-                    <p className="text-[11px] text-amber-700 mt-0.5">
+                    <p className="text-[11px] text-[#EA580C] mt-0.5">
                       If line items weren&apos;t detected automatically, you can edit or review the text directly.
                     </p>
                     <button
@@ -408,7 +408,7 @@ export function InvoiceUploadModal({
                         setTabMode("text");
                         setErrorMessage(null);
                       }}
-                      className="mt-2 inline-flex items-center gap-1 font-bold text-brand-700 hover:text-brand-900 underline cursor-pointer"
+                      className="mt-2 inline-flex items-center gap-1 font-bold text-[#1D4ED8] hover:text-[#2563EB] underline cursor-pointer"
                     >
                       <span>Open in Paste Text Editor →</span>
                     </button>
@@ -429,7 +429,7 @@ export function InvoiceUploadModal({
                         `1  Tata Salt 1kg  2501  50  PKT  22.00  1100.00\n2  Fortune Sunlite Refined Oil 1L  1512  30  LTR  135.50  4065.00\n3  Aashirvaad Atta 10kg  1101  15  BAG  420.00  6300.00\n4  Maggi Noodles 70g  1902  120  PCS  12.00  1440.00\n5  Dettol Soap 75g  3401  60  PCS  38.00  2280.00`
                       )
                     }
-                    className="text-brand-700 hover:underline font-semibold"
+                    className="text-[#1D4ED8] hover:underline font-semibold"
                   >
                     Insert sample text
                   </button>
@@ -440,7 +440,7 @@ export function InvoiceUploadModal({
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
                   placeholder="Paste table rows from your PDF, WhatsApp bill, or invoice spreadsheet...&#10;Example:&#10;1  Tata Salt 1kg  50 PKT  22.00  1100.00&#10;2  Fortune Oil 1L  30 LTR  135.50  4065.00"
-                  className="w-full p-3 font-mono text-xs rounded-xl border border-zinc-200 bg-zinc-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all leading-relaxed"
+                  className="w-full p-3 font-mono text-xs rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB] transition-all leading-relaxed"
                 />
 
                 <div className="flex items-center justify-between">
@@ -469,7 +469,7 @@ export function InvoiceUploadModal({
             {/* Quick Demo Invoice Button */}
             <div className="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">
+                <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] flex items-center justify-center font-bold text-xs">
                   ⚡
                 </div>
                 <div>
@@ -549,19 +549,19 @@ export function InvoiceUploadModal({
 
             {/* Invoice GST Summary Strip */}
             {invoiceSummary && invoiceSummary.totalTax > 0 && (
-              <div className="mx-4 mt-3 mb-1 px-3.5 py-2 rounded-xl bg-amber-50/80 border border-amber-200/90 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="mx-4 mt-3 mb-1 px-3.5 py-2 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] bg-white border border-[#BFDBFE] px-2 py-0.5 rounded">
                     GST Allocated
                   </span>
                   <span className="text-zinc-700 text-xs">
                     Subtotal: <strong>{formatINR(invoiceSummary.subtotal)}</strong> • Invoice GST:{" "}
-                    <strong className="text-amber-800">+{formatINR(invoiceSummary.totalTax)}</strong>
+                    <strong className="text-[#1D4ED8]">+{formatINR(invoiceSummary.totalTax)}</strong>
                     {invoiceSummary.effectiveTaxRate ? ` (~${invoiceSummary.effectiveTaxRate}%)` : ""} • Grand Total:{" "}
-                    <strong className="text-zinc-900">{formatINR(invoiceSummary.grandTotal)}</strong>
+                    <strong className="text-[#0F172A]">{formatINR(invoiceSummary.grandTotal)}</strong>
                   </span>
                 </div>
-                <span className="text-[11px] font-medium text-amber-800">
+                <span className="text-[11px] font-medium text-[#1D4ED8]">
                   ✓ Extracted Cost Prices below include applicable GST
                 </span>
               </div>
@@ -577,7 +577,7 @@ export function InvoiceUploadModal({
                         type="checkbox"
                         checked={items.length > 0 && items.every((i) => i.selected)}
                         onChange={(e) => toggleSelectAll(e.target.checked)}
-                        className="rounded border-zinc-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                        className="rounded border-zinc-300 text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
                       />
                     </th>
                     <th className="py-2.5 px-3">Product Name & SKU</th>
@@ -612,7 +612,7 @@ export function InvoiceUploadModal({
                             type="checkbox"
                             checked={item.selected}
                             onChange={(e) => updateItem(item.id, { selected: e.target.checked })}
-                            className="rounded border-zinc-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                            className="rounded border-zinc-300 text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
                           />
                         </td>
 
@@ -656,8 +656,8 @@ export function InvoiceUploadModal({
                               Update Stock
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                              <Plus className="w-3 h-3 text-amber-600" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
+                              <Plus className="w-3 h-3 text-[#2563EB]" />
                               New Product
                             </span>
                           )}
@@ -716,14 +716,14 @@ export function InvoiceUploadModal({
                               />
                             </div>
                             {item.taxAmount && item.taxAmount > 0 ? (
-                              <span className="text-[9px] font-mono text-amber-700 leading-none">
+                              <span className="text-[9px] font-mono text-[#1D4ED8] leading-none">
                                 incl. ₹{item.taxAmount} GST
                               </span>
                             ) : null}
                             {item.requiresReview && (
                               <span
                                 title={item.reviewReason || "Ambiguous GST calculation, please verify"}
-                                className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded cursor-help"
+                                className="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#C2410C] bg-[#FFEDD5] border border-[#FED7AA] px-1.5 py-0.5 rounded cursor-help"
                               >
                                 ⚠️ Review Tax
                               </span>

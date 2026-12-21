@@ -5,11 +5,10 @@ import { Product, ProductInput, Category, Supplier } from "@/types/inventory";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
 import { categoryService } from "@/services/categoryService";
 import {
   X,
-  Boxes,
   Barcode,
   IndianRupee,
   Truck,
@@ -267,39 +266,22 @@ export function ProductModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <Card className="max-w-2xl w-full my-8 bg-white shadow-2xl border-zinc-300">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between p-5 border-b border-zinc-100">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-charcoal-900 text-brand-400 flex items-center justify-center">
-              <Boxes className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-charcoal-950">
-                {initialProduct ? "Edit Product" : "Add New Product"}
-              </h2>
-              <p className="text-xs text-zinc-500">
-                Fill in the details below to {initialProduct ? "update" : "add"} this product
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-zinc-700 rounded-md hover:bg-zinc-100 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="drawer"
+      size="lg"
+      title={initialProduct ? "Edit Product" : "Add New Product"}
+      description={`Fill in the details below to ${initialProduct ? "update" : "add"} this product`}
+    >
+      {error && (
+        <div className="mb-4 p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#B91C1C] font-semibold">
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div className="mx-6 mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-            {error}
-          </div>
-        )}
-
-        {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      {/* Drawer Form */}
+      <form onSubmit={handleSubmit} className="space-y-4">
           {/* Row 1: Name & SKU */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
@@ -319,7 +301,7 @@ export function ProductModal({
                 <button
                   type="button"
                   onClick={handleGenerateSku}
-                  className="text-[10px] text-brand-700 hover:underline font-semibold cursor-pointer"
+                  className="text-[10px] text-[#1D4ED8] hover:underline font-semibold cursor-pointer"
                 >
                   Auto-generate
                 </button>
@@ -521,7 +503,7 @@ export function ProductModal({
                   placeholder="https://example.com/product/..."
                   value={formData.sourceUrl || ""}
                   onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })}
-                  className="w-full h-9 pl-9 pr-3 text-xs rounded-lg border border-zinc-200 bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="w-full h-9 pl-9 pr-3 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 />
               </div>
 
@@ -534,7 +516,7 @@ export function ProductModal({
                 disabled={isExtracting || !formData.sourceUrl?.trim()}
                 className="shrink-0 text-xs font-semibold"
               >
-                <ImageIcon className="w-3.5 h-3.5 mr-1 text-amber-600" />
+                <ImageIcon className="w-3.5 h-3.5 mr-1 text-[#2563EB]" />
                 Extract Image
               </Button>
             </div>
@@ -544,14 +526,14 @@ export function ProductModal({
               <div
                 className={`text-xs p-2 rounded-lg flex items-center gap-1.5 ${
                   extractStatus.type === "success"
-                    ? "bg-amber-50 text-amber-900 border border-amber-200"
-                    : "bg-amber-50 text-amber-800 border border-amber-200"
+                    ? "bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"
+                    : "bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA]"
                 }`}
               >
                 {extractStatus.type === "success" ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
                 ) : (
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <AlertCircle className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
                 )}
                 <span>{extractStatus.message}</span>
               </div>
@@ -616,7 +598,7 @@ export function ProductModal({
                   onClick={() => setFormData({ ...formData, imageUrl: preset.url })}
                   className={`text-[10px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                     formData.imageUrl === preset.url
-                      ? "bg-brand-50 border-brand-300 text-brand-700 font-semibold"
+                      ? "bg-[#EFF6FF] border-[#2563EB] text-[#1D4ED8] font-semibold"
                       : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-100"
                   }`}
                 >
@@ -626,8 +608,8 @@ export function ProductModal({
             </div>
           </div>
 
-          {/* Modal Actions */}
-          <div className="pt-4 border-t border-zinc-100 flex items-center justify-end gap-3">
+          {/* Drawer Actions */}
+          <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-3 sticky bottom-0 bg-white py-3">
             <Button type="button" variant="outline" size="md" onClick={onClose}>
               Cancel
             </Button>
@@ -636,7 +618,6 @@ export function ProductModal({
             </Button>
           </div>
         </form>
-      </Card>
-    </div>
+      </Modal>
   );
 }

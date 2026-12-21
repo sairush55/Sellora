@@ -63,16 +63,16 @@ export function BarcodePrintModal({
     >
       <Card className="max-w-4xl w-full my-8 overflow-hidden print:border-0 print:shadow-none print:my-0">
         {/* Header (hidden when printing) */}
-        <div className="print:hidden flex items-center justify-between px-6 py-4 border-b border-[#ECECE6] bg-[#FAFAF7]">
+        <div className="print:hidden flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#eab308] text-[#1A1A1A] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
               <Barcode strokeWidth={1.5} className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#1A1A1A]">
+              <h2 className="text-base font-bold text-[#0F172A]">
                 Barcode Label Sheet ({stickers.length} labels)
               </h2>
-              <p className="text-xs text-[#5F6368]">
+              <p className="text-xs text-[#475569]">
                 Code-128 labels ready for thermal label printers or A4 sticker sheets
               </p>
             </div>
@@ -82,16 +82,16 @@ export function BarcodePrintModal({
             type="button"
             onClick={onClose}
             aria-label="Close barcode printer"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#5F6368] hover:text-[#1A1A1A] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F172A] cursor-pointer"
           >
             <X strokeWidth={1.5} className="w-5 h-5" />
           </button>
         </div>
 
         {/* Controls (hidden when printing) */}
-        <div className="print:hidden p-5 border-b border-[#ECECE6] space-y-4">
+        <div className="print:hidden p-5 border-b border-[#E2E8F0] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#1A1A1A]">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0F172A]">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -117,7 +117,7 @@ export function BarcodePrintModal({
                 value={layoutMode}
                 onChange={(e) => setLayoutMode(e.target.value as "grid" | "thermal")}
                 aria-label="Label layout mode"
-                className="min-h-[40px] px-3 rounded-xl border border-[#ECECE6] bg-white text-xs font-medium text-[#1A1A1A]"
+                className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
               >
                 <option value="grid">A4 Sticker Grid (3 cols)</option>
                 <option value="thermal">Thermal Roll (Single col)</option>
@@ -136,20 +136,20 @@ export function BarcodePrintModal({
           </div>
 
           {/* Product Quantity Selector */}
-          <div className="max-h-40 overflow-y-auto border border-[#ECECE6] rounded-xl divide-y divide-[#ECECE6]">
+          <div className="max-h-40 overflow-y-auto border border-[#E2E8F0] rounded-xl divide-y divide-[#E2E8F0]">
             {products.map((p) => (
               <div
                 key={p.id}
                 className="px-3 py-2 flex items-center justify-between gap-3 text-xs bg-white"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-[#1A1A1A] truncate">{p.name}</p>
-                  <p className="text-[11px] font-mono text-[#5F6368]">
+                  <p className="font-semibold text-[#0F172A] truncate">{p.name}</p>
+                  <p className="text-[11px] font-mono text-[#475569]">
                     {p.sku} • {formatINR(p.sellingPrice)}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[11px] text-[#5F6368]">Copies:</span>
+                  <span className="text-[11px] text-[#475569]">Copies:</span>
                   <input
                     type="number"
                     min="0"
@@ -161,7 +161,7 @@ export function BarcodePrintModal({
                         [p.id]: Math.max(0, Math.min(60, parseInt(e.target.value) || 0)),
                       }))
                     }
-                    className="w-16 h-8 px-2 text-center font-mono font-semibold border border-[#ECECE6] rounded-lg"
+                    className="w-16 h-8 px-2 text-center font-mono font-semibold border border-[#E2E8F0] rounded-lg"
                   />
                 </div>
               </div>
@@ -170,9 +170,9 @@ export function BarcodePrintModal({
         </div>
 
         {/* Printable Label Grid */}
-        <div className="p-6 max-h-[52vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-2 bg-[#FAFAF7] print:bg-white">
+        <div className="p-6 max-h-[52vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-2 bg-[#F8FAFC] print:bg-white">
           {stickers.length === 0 ? (
-            <p className="text-center text-sm text-[#5F6368] py-8">
+            <p className="text-center text-sm text-[#475569] py-8">
               Set copies &gt; 0 for at least one product to preview barcode stickers.
             </p>
           ) : (
@@ -188,16 +188,16 @@ export function BarcodePrintModal({
                 return (
                   <div
                     key={`${prod.id}-${idx}`}
-                    className={`rounded-xl border border-[#ECECE6] bg-white p-3 text-center space-y-1 break-inside-avoid ${
+                    className={`rounded-xl border border-[#E2E8F0] bg-white p-3 text-center space-y-1 break-inside-avoid ${
                       layoutMode === "thermal" ? "w-56" : "w-full"
                     }`}
                   >
                     {showShopName && (
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368] truncate">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#475569] truncate">
                         {shop.name || "SELLORA"}
                       </p>
                     )}
-                    <p className="text-xs font-bold text-[#1A1A1A] truncate">{prod.name}</p>
+                    <p className="text-xs font-bold text-[#0F172A] truncate">{prod.name}</p>
                     <div className="flex justify-center py-1">
                       <svg
                         viewBox={`0 0 ${svgData.totalWidth} 38`}
@@ -219,9 +219,9 @@ export function BarcodePrintModal({
                       </svg>
                     </div>
                     <div className="flex items-center justify-between text-[11px] font-mono pt-0.5">
-                      <span className="text-[#5F6368]">{svgData.text}</span>
+                      <span className="text-[#475569]">{svgData.text}</span>
                       {showPrice && (
-                        <span className="font-bold text-[#1A1A1A]">
+                        <span className="font-bold text-[#0F172A]">
                           MRP {formatINR(prod.sellingPrice)}
                         </span>
                       )}

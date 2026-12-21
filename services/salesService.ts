@@ -9,6 +9,10 @@ import {
 import { productService } from "./productService";
 import { inventoryMovementService } from "./inventoryMovementService";
 import { udharService } from "./udharService";
+import { customerService } from "./customerService";
+import { CustomerWithBalance } from "@/types/customer";
+import { isValidCustomerName, normalizeIndianPhone } from "@/lib/phone";
+import { tenantGuard } from "@/lib/tenantGuard";
 import { notifyDataRefresh } from "@/hooks/useDataRefresh";
 import { isDemoShop } from "./shopService";
 
@@ -89,7 +93,19 @@ export const salesService = {
   processPOSSale(
     shopId: string,
     input: ProcessSaleInput
-  ): { sale: Sale | null; error?: string } {
+  ): {
+    sale: Sale | null;
+    error?: string;
+    customerCreated?: boolean;
+    createdCustomer?: CustomerWithBalance;
+  } {
+    let safeShopId: string;
+    try {
+      safeShopId = tenantGuard.assertTenantAccess(shopId);
+    } catch (err) {
+      return { sale: null, error: err instanceof Error ? err.message : "Invalid shop tenant." };
+    }
+
     // 1. Validate Cart
     if (!input.cartItems || input.cartItems.length === 0) {
       return { sale: null, error: "Cart is empty. Add at least one item." };
@@ -102,6 +118,65 @@ export const salesService = {
           error: `Invalid quantity for product "${item.product.name}"`,
         };
       }
+    }
+
+    // 1b. Enforce Customer & Phone Validation on Backend
+    const rawName = (input.customerName || "").trim();
+    const rawPhone = (input.customerPhone || "").trim();
+    const isCreditSale = input.paymentMethod === "credit";
+
+    let resolvedCustomerId: string | undefined = input.customerId;
+    let resolvedCustomerName = "Walk-in";
+    let resolvedCustomerPhone: string | undefined = undefined;
+    let shouldPersistCustomerAccount = false;
+
+    if (rawPhone.length > 0 || isCreditSale) {
+      const normPhone = normalizeIndianPhone(rawPhone);
+      if (!normPhone.isValid) {
+        return {
+          sale: null,
+          error: isCreditSale
+            ? normPhone.error || "Select or add a customer with a valid 10-digit mobile number for Udhar."
+            : normPhone.error || "Enter a valid 10-digit Indian mobile number.",
+        };
+      }
+      resolvedCustomerPhone = normPhone.digits;
+
+      const existingCust = customerService.findByPhone(safeShopId, resolvedCustomerPhone);
+      if (existingCust) {
+        // Locked saved customer name: never mutate existing customer name during billing
+        resolvedCustomerId = existingCust.id;
+        resolvedCustomerName = existingCust.name;
+      } else if (isCreditSale) {
+        if (!isValidCustomerName(rawName)) {
+          return {
+            sale: null,
+            error: "Customer name (at least 2 characters) is required to create an Udhar account.",
+          };
+        }
+        resolvedCustomerName = rawName;
+        shouldPersistCustomerAccount = true;
+      } else if (rawName.length > 0) {
+        if (!isValidCustomerName(rawName)) {
+          return {
+            sale: null,
+            error: "Customer name must be at least 2 characters.",
+          };
+        }
+        resolvedCustomerName = rawName;
+        shouldPersistCustomerAccount = true;
+      } else {
+        // Normal bill with phone only: attach phone for WhatsApp receipt without creating named customer record
+        resolvedCustomerName = "Walk-in";
+      }
+    } else if (rawName.length > 0) {
+      if (!isValidCustomerName(rawName)) {
+        return {
+          sale: null,
+          error: "Customer name must be at least 2 characters.",
+        };
+      }
+      resolvedCustomerName = rawName;
     }
 
     // 2. Validate Stock Availability for all items before any deduction
@@ -192,12 +267,10 @@ export const salesService = {
       }
       paymentSplit = { cash: cashPart, upi: upiPart };
     } else if (input.paymentMethod === "credit") {
-      const custName = input.customerName?.trim() || "";
-      const custPhone = input.customerPhone?.trim() || "";
-      if (!custName && !custPhone) {
+      if (!resolvedCustomerPhone || !isValidCustomerName(resolvedCustomerName)) {
         return {
           sale: null,
-          error: "Customer name or phone is required when billing on Udhar (credit).",
+          error: "A customer with a valid 10-digit mobile number and name is required for Udhar billing.",
         };
       }
       const upfrontPaid = Math.min(
@@ -262,8 +335,9 @@ export const salesService = {
       paymentSplit,
       paidAmount,
       creditAmount,
-      customerName: input.customerName?.trim() ? input.customerName.trim() : undefined,
-      customerPhone: input.customerPhone?.trim() || undefined,
+      customerId: resolvedCustomerId,
+      customerName: resolvedCustomerName,
+      customerPhone: resolvedCustomerPhone,
       status: "completed",
       notes: input.notes?.trim(),
       saleDate: today,
@@ -272,59 +346,107 @@ export const salesService = {
       payment,
     };
 
-    // 7. Atomic Inventory Deduction (FIFO batches if tracked) & Movement Creation
-    const existingMovements = inventoryMovementService.getMovements(shopId);
+    // 7. Atomic Transaction Block: Snapshot state so any failure rolls back completely
+    const productsSnapshot = productService.getProducts(safeShopId);
+    const movementsSnapshot = inventoryMovementService.getMovements(safeShopId);
+    const salesSnapshot = this.getSales(safeShopId);
+    const udharSnapshot = udharService.getEntries(safeShopId);
+    const customersSnapshot = customerService.getCustomers(safeShopId);
 
-    for (const update of productsToUpdate) {
-      if (update.product) {
-        if (update.product.batches && update.product.batches.length > 0) {
-          productService.consumeStockFIFO(shopId, update.product.id, update.requestedQty);
-        } else {
-          productService.updateStock(shopId, update.product.id, update.stockAfter);
+    try {
+      let customerCreated = false;
+      let createdCustomer: CustomerWithBalance | undefined = undefined;
+
+      if (shouldPersistCustomerAccount && resolvedCustomerPhone) {
+        const custRes = customerService.createOrGetCustomer(safeShopId, {
+          name: resolvedCustomerName,
+          phone: resolvedCustomerPhone,
+        });
+        if (!custRes.customer) {
+          throw new Error(custRes.error || "Failed to save customer account.");
         }
-
-        const movement = {
-          id: `mov-${shopId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          shopId,
-          productId: update.product.id,
-          productName: update.product.name,
-          sku: update.product.sku,
-          movementType: "SALE" as const,
-          quantityChange: -update.requestedQty,
-          stockBefore: update.stockBefore,
-          stockAfter: update.stockAfter,
-          costPerUnit: update.product.costPrice,
-          notes: `POS Sale - ${invoiceNumber}`,
-          date: today,
-          createdAt: now,
-        };
-
-        existingMovements.unshift(movement);
+        resolvedCustomerId = custRes.customer.id;
+        resolvedCustomerName = custRes.customer.name;
+        newSale.customerId = custRes.customer.id;
+        newSale.customerName = custRes.customer.name;
+        customerCreated = custRes.created;
+        if (custRes.created) {
+          createdCustomer = custRes.customer;
+        }
       }
+
+      // Atomic Inventory Deduction (FIFO batches if tracked) & Movement Creation
+      const existingMovements = inventoryMovementService.getMovements(safeShopId);
+
+      for (const update of productsToUpdate) {
+        if (update.product) {
+          if (update.product.batches && update.product.batches.length > 0) {
+            productService.consumeStockFIFO(safeShopId, update.product.id, update.requestedQty);
+          } else {
+            productService.updateStock(safeShopId, update.product.id, update.stockAfter);
+          }
+
+          const movement = {
+            id: `mov-${safeShopId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            shopId: safeShopId,
+            productId: update.product.id,
+            productName: update.product.name,
+            sku: update.product.sku,
+            movementType: "SALE" as const,
+            quantityChange: -update.requestedQty,
+            stockBefore: update.stockBefore,
+            stockAfter: update.stockAfter,
+            costPerUnit: update.product.costPrice,
+            notes: `POS Sale - ${invoiceNumber}`,
+            date: today,
+            createdAt: now,
+          };
+
+          existingMovements.unshift(movement);
+        }
+      }
+
+      inventoryMovementService.saveMovements(safeShopId, existingMovements);
+
+      // Persist Sale & Record Udhar Charge in same transaction scope
+      const currentSales = this.getSales(safeShopId);
+      currentSales.unshift(newSale);
+      this.saveSales(safeShopId, currentSales);
+
+      if (creditAmount > 0) {
+        const udharRes = udharService.recordCreditCharge(safeShopId, {
+          customerName: resolvedCustomerName,
+          customerPhone: resolvedCustomerPhone,
+          amount: creditAmount,
+          saleId: newSale.id,
+          invoiceNumber: newSale.invoiceNumber,
+          date: today,
+        });
+        if (!udharRes.entry) {
+          throw new Error(udharRes.error || "Failed to update Udhar balance.");
+        }
+      }
+
+      if (resolvedCustomerPhone && !customerCreated) {
+        customerService.touchCustomerBilled(safeShopId, resolvedCustomerPhone);
+      }
+
+      notifyDataRefresh("sale", { saleId: newSale.id, invoiceNumber: newSale.invoiceNumber });
+
+      return { sale: newSale, customerCreated, createdCustomer };
+    } catch (err) {
+      // Roll back all mutations on error
+      productService.saveProducts(safeShopId, productsSnapshot);
+      inventoryMovementService.saveMovements(safeShopId, movementsSnapshot);
+      this.saveSales(safeShopId, salesSnapshot);
+      udharService.saveEntries(safeShopId, udharSnapshot);
+      customerService.saveCustomers(safeShopId, customersSnapshot);
+
+      return {
+        sale: null,
+        error: err instanceof Error ? err.message : "Transaction rolled back due to an unexpected error.",
+      };
     }
-
-    // Save inventory movements
-    inventoryMovementService.saveMovements(shopId, existingMovements);
-
-    // 8. Persist Sale & Record Udhar Charge if Credit
-    const currentSales = this.getSales(shopId);
-    currentSales.unshift(newSale);
-    this.saveSales(shopId, currentSales);
-
-    if (creditAmount > 0) {
-      udharService.recordCreditCharge(shopId, {
-        customerName: newSale.customerName || newSale.customerPhone || "Customer",
-        customerPhone: newSale.customerPhone,
-        amount: creditAmount,
-        saleId: newSale.id,
-        invoiceNumber: newSale.invoiceNumber,
-        date: today,
-      });
-    }
-
-    notifyDataRefresh("sale", { saleId: newSale.id, invoiceNumber: newSale.invoiceNumber });
-
-    return { sale: newSale };
   },
 
   refundSale(

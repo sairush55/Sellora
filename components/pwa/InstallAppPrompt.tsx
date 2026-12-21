@@ -118,45 +118,45 @@ export function InstallAppPrompt() {
     <>
       {/* 1. Installed Success Notification Toast */}
       {installedSuccess && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-charcoal-950 text-white px-4 py-2.5 rounded-xl border border-amber-500/40 shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-from-top-4">
-          <CheckCircle className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#0F172A] text-white px-4 py-2.5 rounded-xl border border-[#2563EB]/40 shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-from-top-4">
+          <CheckCircle className="w-4 h-4 text-[#60A5FA] shrink-0" />
           <span>SELLORA installed successfully! Open from your Home Screen.</span>
         </div>
       )}
 
       {/* 2. Floating Mobile Install Banner */}
       {shouldShowBanner && (
-        <div className="fixed bottom-14 md:bottom-4 left-3 right-3 z-40 sm:left-auto sm:right-4 sm:w-96 bg-charcoal-950/95 backdrop-blur-md text-white p-3.5 rounded-2xl border border-amber-500/30 shadow-2xl animate-in fade-in slide-from-bottom-5">
+        <div className="fixed bottom-14 md:bottom-4 left-3 right-3 z-40 sm:left-auto sm:right-4 sm:w-96 bg-[#0F172A]/95 backdrop-blur-md text-white p-3.5 rounded-2xl border border-[#2563EB]/30 shadow-2xl animate-in fade-in slide-from-bottom-5">
           <div className="flex items-center justify-between gap-3">
             {/* App Icon + Text */}
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-charcoal-800 to-zinc-900 border border-amber-500/40 flex items-center justify-center shrink-0 p-1 shadow-inner">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1E293B] to-[#0F172A] border border-[#2563EB]/40 flex items-center justify-center shrink-0 p-1 shadow-inner">
                 {/* SVG Icon thumbnail */}
                 <svg viewBox="0 0 40 40" fill="none" className="w-7 h-7">
-                  <rect x="6" y="22" width="12" height="12" rx="2.5" fill="#27272a" />
-                  <rect x="22" y="22" width="12" height="12" rx="2.5" fill="#eab308" />
-                  <rect x="6" y="6" width="12" height="12" rx="2.5" fill="#3f3f46" />
+                  <rect x="6" y="22" width="12" height="12" rx="2.5" fill="#1E293B" />
+                  <rect x="22" y="22" width="12" height="12" rx="2.5" fill="#2563EB" />
+                  <rect x="6" y="6" width="12" height="12" rx="2.5" fill="#334155" />
                   <path
                     d="M18 18L32 6M32 6H24M32 6V14"
-                    stroke="#facc15"
+                    stroke="#60A5FA"
                     strokeWidth="3.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  <circle cx="32" cy="6" r="3.5" fill="#fef08a" />
+                  <circle cx="32" cy="6" r="3.5" fill="#EFF6FF" />
                 </svg>
               </div>
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-extrabold text-xs tracking-tight text-zinc-100 truncate">
+                  <span className="font-extrabold text-xs tracking-tight text-slate-100 truncate">
                     Install SELLORA as App
                   </span>
-                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
+                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#2563EB]/25 text-[#93C5FD] border border-[#2563EB]/40 font-mono">
                     Free
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">
+                <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
                   Instant POS access & offline mode
                 </p>
               </div>
@@ -167,7 +167,7 @@ export function InstallAppPrompt() {
               <button
                 type="button"
                 onClick={handleInstallClick}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold text-charcoal-950 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-105 active:scale-95 shadow-md transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold text-white bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-95 shadow-md transition-all cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Install</span>
@@ -176,7 +176,7 @@ export function InstallAppPrompt() {
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="p-1.5 text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-zinc-800 transition-colors"
+                className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800 transition-colors"
                 aria-label="Dismiss banner"
               >
                 <X className="w-4 h-4" />
@@ -189,10 +189,10 @@ export function InstallAppPrompt() {
       {/* 3. iOS / Mobile "Add to Home Screen" Instruction Modal */}
       {showIOSModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-zinc-200 shadow-2xl space-y-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-[#E2E8F0] shadow-2xl space-y-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-charcoal-950 flex items-center justify-center text-amber-400 p-1.5">
+                <div className="w-9 h-9 rounded-xl bg-[#0F172A] flex items-center justify-center text-[#60A5FA] p-1.5">
                   <Smartphone className="w-5 h-5" />
                 </div>
                 <div>

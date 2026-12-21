@@ -62,7 +62,7 @@ export function CategoryModal({
       <Card className="max-w-md w-full bg-white shadow-2xl border-zinc-300">
         <div className="flex items-center justify-between p-5 border-b border-zinc-100">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-charcoal-900 text-brand-400 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center">
               <Tag className="w-4 h-4" />
             </div>
             <div>
@@ -104,7 +104,7 @@ export function CategoryModal({
               placeholder="e.g. Cleaning agents, paper towels, and dishwashing bars"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full rounded-lg border border-zinc-300/90 bg-white p-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white p-3 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
