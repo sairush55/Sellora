@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { authService } from "@/services/authService";
+import { supabase } from "@/lib/supabase/client";
 import { SelloraLogo } from "@/components/branding/SelloraLogo";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -31,6 +32,53 @@ function LoginForm() {
   const [resetNewPass, setResetNewPass] = useState("");
   const [resetFeedback, setResetFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isResetting, setIsResetting] = useState(false);
+
+  // Supabase email recovery callback state
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [recoveryNewPass, setRecoveryNewPass] = useState("");
+  const [recoveryFeedback, setRecoveryFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [isUpdatingRecovery, setIsUpdatingRecovery] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      if (hash.includes("type=recovery")) {
+        setIsRecoveryMode(true);
+      }
+      const urlErr =
+        searchParams.get("error_description") ||
+        new URLSearchParams(hash.replace(/^#/, "")).get("error_description");
+      if (urlErr) {
+        setError(decodeURIComponent(urlErr.replace(/\+/g, " ")));
+      }
+    }
+
+    if (!isSupabase || !supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setIsRecoveryMode(true);
+        setShowReset(false);
+        setError(null);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [isSupabase, searchParams]);
+
+  const handleCompleteRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryFeedback(null);
+    setIsUpdatingRecovery(true);
+    const res = await authService.updateSupabasePassword(recoveryNewPass);
+    setIsUpdatingRecovery(false);
+    setRecoveryFeedback({
+      type: res.success ? "success" : "error",
+      text: res.message,
+    });
+    if (res.success) {
+      setPassword(recoveryNewPass.trim());
+      setTimeout(() => setIsRecoveryMode(false), 1200);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,6 +195,40 @@ function LoginForm() {
           <span className="bg-white px-2.5 text-[#475569]">Or sign in with password</span>
         </div>
       </div>
+
+      {isRecoveryMode && (
+        <form
+          onSubmit={handleCompleteRecovery}
+          className="mb-4 p-4 rounded-[16px] border border-[#BFDBFE] bg-[#EFF6FF] space-y-3"
+        >
+          <div className="flex items-center gap-2 text-xs font-bold text-[#1D4ED8]">
+            <KeyRound strokeWidth={1.5} className="w-4 h-4 text-[#2563EB]" />
+            <span>Set Your New Supabase Password</span>
+          </div>
+          <Input
+            label="New Password (min 6 chars)"
+            type="password"
+            placeholder="Enter new password"
+            value={recoveryNewPass}
+            onChange={(e) => setRecoveryNewPass(e.target.value)}
+            required
+          />
+          {recoveryFeedback && (
+            <div
+              className={`p-2.5 rounded-xl text-xs font-medium border ${
+                recoveryFeedback.type === "success"
+                  ? "bg-[#DCFCE7] border-[#BBF7D0] text-[#15803D]"
+                  : "bg-[#FEE2E2] border-[#FECACA] text-[#B91C1C]"
+              }`}
+            >
+              {recoveryFeedback.text}
+            </div>
+          )}
+          <Button type="submit" variant="primary" size="sm" className="w-full" isLoading={isUpdatingRecovery}>
+            Save New Password
+          </Button>
+        </form>
+      )}
 
       {error && (
         <div role="alert" className="mb-3.5 p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium leading-relaxed space-y-2">

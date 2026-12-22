@@ -155,12 +155,12 @@ export const shopService = {
   /**
    * Switches the active tenant context with complete data refresh.
    */
-  switchActiveTenant(shopId: string): ShopProfile {
+  switchActiveTenant(shopId: string, skipAuthUserSync: boolean = false): ShopProfile {
     const targetShop = this.getShop(shopId);
     this.saveShop(targetShop);
 
-    // Sync auth user session to match the active merchant
-    if (typeof window !== "undefined") {
+    // Sync auth user session to match the active merchant unless caller manages authoritative auth user
+    if (typeof window !== "undefined" && !skipAuthUserSync) {
       const sessionUser = {
         id: `usr-${targetShop.id}`,
         email: targetShop.email,

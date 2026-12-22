@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User } from "@/types/auth";
 import { authService } from "@/services/authService";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 interface AuthContextType {
@@ -10,7 +11,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string; info?: string }>;
   loginDemo: (tenantId?: string, replaceRoute?: boolean) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -35,8 +36,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       });
     }
+    let subscription: { unsubscribe: () => void } | null = null;
+    if (isSupabaseConfigured && supabase) {
+      const { data } = supabase.auth.onAuthStateChange((event) => {
+        if (!active) return;
+        if (event === "SIGNED_OUT") {
+          setUser((prev) => {
+            if (prev?.shopId?.startsWith("shop-ravi") || prev?.shopId?.startsWith("shop-kumar") || prev?.shopId?.startsWith("shop-fresh")) {
+              return prev;
+            }
+            return null;
+          });
+        } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+          authService.restoreSession().then((restored) => {
+            if (active && restored) setUser(restored);
+          });
+        }
+      });
+      subscription = data.subscription;
+    }
+
     return () => {
       active = false;
+      subscription?.unsubscribe();
     };
   }, []);
 
@@ -54,10 +76,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = async (email: string, password: string, name: string) => {
     setIsLoading(true);
-    const { user, error } = await authService.signUp(email, password, name);
+    const { user, error, info } = await authService.signUp(email, password, name);
     if (error) {
       setIsLoading(false);
       return { success: false, error: error.message };
+    }
+    if (!user) {
+      setIsLoading(false);
+      return {
+        success: false,
+        info: info || "Please check your email inbox to confirm your account before signing in.",
+      };
     }
     setUser(user);
     setIsLoading(false);

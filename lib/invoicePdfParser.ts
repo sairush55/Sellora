@@ -1,0 +1,1538 @@
+export interface ExtractedInvoiceItem {
+  name: string;
+  sku?: string;
+  quantity: number;
+  unit: string;
+  baseCostPrice: number;
+  costPrice: number; // PURCHASE COST INCLUDING GST
+  taxAmount?: number; // GST amount per unit
+  taxRate?: number; // Effective GST % applied
+  suggestedSellingPrice: number;
+  hsn?: string;
+  requiresReview?: boolean;
+  reviewReason?: string;
+}
+
+export interface InvoiceFinancialSummary {
+  subtotal: number;
+  taxableAmount: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  totalTax: number;
+  grandTotal: number;
+  isTaxInclusive: boolean;
+  effectiveTaxRate?: number;
+}
+
+export interface PdfTextSpan {
+  str: string;
+  x: number;
+  y: number;
+  width: number;
+  height?: number;
+  fontSize?: number;
+}
+
+export interface PdfCell {
+  x: number;
+  endX: number;
+  centerX: number;
+  text: string;
+}
+
+export interface PdfRow {
+  page: number;
+  y: number;
+  cells: PdfCell[];
+  lineText: string;
+}
+
+interface InternalItem extends ExtractedInvoiceItem {
+  lineTaxTotal?: number;
+  lineGstPct?: number;
+  lineAmount?: number;
+}
+
+export function normalizeUnit(unitStr: string): string {
+  const u = (unitStr || "").toLowerCase().trim();
+  if (!u) return "Units";
+  if (u.includes("box") || u.includes("ctn") || u.includes("carton")) return "Boxes";
+  if (u.includes("pc") || u.includes("nos") || u.includes("piece") || u.includes("unit") || u === "no") return "Pcs";
+  if (u.includes("kg") || u.includes("kilo") || u.includes("gm") || u.includes("gram")) return "Kg";
+  if (u.includes("bag") || u.includes("sack")) return "Bags";
+  if (u.includes("pkt") || u.includes("pks") || u.includes("pk") || u.includes("pack") || u.includes("pac") || u.includes("pouch")) return "Pks";
+  if (u.includes("ltr") || u.includes("liter") || u.includes("litre") || u.includes("ml")) return "Litres";
+  if (u.includes("btl") || u.includes("bottle")) return "Bottles";
+  if (u.includes("tin") || u.includes("can") || u.includes("jar")) return "Tins";
+  if (u.includes("doz") || u.includes("dozen")) return "Dozen";
+  return "Units";
+}
+
+export function parseNumeric(val: number | string | undefined | null): number {
+  if (val === undefined || val === null) return 0;
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  const cleaned = String(val)
+    .replace(/(?:rs\.?|inr|₹|\/\-)/gi, "")
+    .replace(/%/g, "")
+    .replace(/,/g, "")
+    .trim();
+  const m = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return 0;
+  const num = parseFloat(m[0]);
+  return Number.isFinite(num) ? num : 0;
+}
+
+function parseQtyAndInlineUnit(raw: string): { qty: number; unit?: string } {
+  const s = (raw || "").trim();
+  if (!s) return { qty: 0 };
+  const m = s.match(/^(\d+(?:,\d{3})*(?:\.\d+)?)\s*([a-zA-Z]{1,12})?$/);
+  if (m) {
+    return {
+      qty: parseNumeric(m[1]),
+      unit: m[2] || undefined,
+    };
+  }
+  const mLoose = s.match(/(\d+(?:\.\d+)?)\s*(boxes|box|pcs|pc|nos|kg|kilo|bag|bags|pkt|pks|pk|pack|ltr|litre|btl|bottles|tin|can|doz|units?)/i);
+  if (mLoose) {
+    return { qty: parseNumeric(mLoose[1]), unit: mLoose[2] };
+  }
+  return { qty: parseNumeric(s) };
+}
+
+function generateSkuFromName(name: string): string {
+  const clean = name.replace(/[^a-zA-Z0-9\s]/g, "").trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return `SKU-${Math.floor(100 + Math.random() * 900)}`;
+  if (words.length === 1) {
+    return `${words[0].slice(0, 4).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+  }
+  const initials = words.slice(0, 3).map((w) => w[0].toUpperCase()).join("");
+  return `${initials}-${Math.floor(100 + Math.random() * 900)}`;
+}
+
+/**
+ * Reconstruct exact visual rows & tab-delimited columns from PDF coordinate spans.
+ */
+export function reconstructFromPdfPages(pages: PdfTextSpan[][]): {
+  rawText: string;
+  rows: PdfRow[];
+} {
+  const allRows: PdfRow[] = [];
+
+  for (let pIdx = 0; pIdx < pages.length; pIdx++) {
+    const spans = (pages[pIdx] || [])
+      .filter((s) => s && typeof s.str === "string" && s.str.trim().length > 0)
+      .map((s) => ({
+        str: s.str,
+        x: Number(s.x) || 0,
+        y: Number(s.y) || 0,
+        width: Number(s.width) || Math.max(4, s.str.length * 5),
+        fontSize: Number(s.fontSize) || Number(s.height) || 10,
+      }))
+      .sort((a, b) => {
+        if (Math.abs(b.y - a.y) > 2.5) return b.y - a.y;
+        return a.x - b.x;
+      });
+
+    const grouped: Array<{ anchorY: number; spans: typeof spans }> = [];
+    for (const sp of spans) {
+      const rowTol = Math.max(3, Math.min(6, sp.fontSize * 0.45));
+      const lastGroup = grouped[grouped.length - 1];
+      if (lastGroup && Math.abs(lastGroup.anchorY - sp.y) <= rowTol) {
+        lastGroup.spans.push(sp);
+      } else {
+        grouped.push({ anchorY: sp.y, spans: [sp] });
+      }
+    }
+
+    for (const g of grouped) {
+      g.spans.sort((a, b) => a.x - b.x);
+      const cells: PdfCell[] = [];
+
+      for (const sp of g.spans) {
+        const text = sp.str.replace(/\s+/g, " ").trim();
+        if (!text) continue;
+        const spEnd = sp.x + sp.width;
+        const prev = cells[cells.length - 1];
+
+        if (!prev) {
+          cells.push({
+            x: sp.x,
+            endX: spEnd,
+            centerX: (sp.x + spEnd) / 2,
+            text,
+          });
+          continue;
+        }
+
+        const gap = sp.x - prev.endX;
+        const colThreshold = Math.max(8, (sp.fontSize || 10) * 0.85);
+        if (gap > colThreshold) {
+          cells.push({
+            x: sp.x,
+            endX: spEnd,
+            centerX: (sp.x + spEnd) / 2,
+            text,
+          });
+        } else {
+          const needsSpace =
+            gap > Math.max(1.2, (sp.fontSize || 10) * 0.14) &&
+            !prev.text.endsWith(" ") &&
+            !text.startsWith(" ");
+          prev.text = `${prev.text}${needsSpace ? " " : ""}${text}`;
+          prev.endX = Math.max(prev.endX, spEnd);
+          prev.centerX = (prev.x + prev.endX) / 2;
+        }
+      }
+
+      if (cells.length > 0) {
+        allRows.push({
+          page: pIdx + 1,
+          y: g.anchorY,
+          cells,
+          lineText: cells.map((c) => c.text).join("\t"),
+        });
+      }
+    }
+  }
+
+  return {
+    rawText: allRows.map((r) => r.lineText).join("\n"),
+    rows: allRows,
+  };
+}
+
+function stripPercentagesForMoney(text: string): string {
+  return text.replace(/@?\s*\d+(?:\.\d+)?\s*%/g, " ");
+}
+
+function extractMoneyNumbers(text: string): number[] {
+  const cleaned = stripPercentagesForMoney(text);
+  const matches = cleaned.match(/(?:₹|rs\.?|inr)?\s*(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?/gi);
+  if (!matches) return [];
+  return matches.map((m) => parseNumeric(m)).filter((n) => n >= 0);
+}
+
+/**
+ * Extract bill-level summary (Subtotal, CGST, SGST, IGST, Total GST, Grand Total).
+ * Handles multi-column rows cleanly (e.g. Declaration on left + Subtotal on right)
+ * and combined "CGST + SGST = Rs. 180" lines without double-counting.
+ */
+export function extractInvoiceFinancialSummary(
+  rawText: string,
+  rows?: PdfRow[]
+): InvoiceFinancialSummary {
+  const candidateStrings: string[] = [];
+
+  if (rows && rows.length > 0) {
+    for (const row of rows) {
+      // Split side-by-side summary columns cleanly by isolating from keyword cell onward
+      let summaryStartIdx = -1;
+      for (let idx = 0; idx < row.cells.length; idx++) {
+        const lc = row.cells[idx].text.toLowerCase();
+        if (
+          /\b(?:sub[\s\-]*total|taxable|cgst|sgst|utgst|igst|total\s*(?:gst|tax)|gst\s*total|grand\s*total|invoice\s*total|net\s*(?:total|amount|payable)|total\s*(?:amount|payable|value)|bill\s*total|payable\s*amount|amount\s*payable|final\s*total)\b/.test(
+            lc
+          ) ||
+          lc === "total"
+        ) {
+          summaryStartIdx = idx;
+          break;
+        }
+      }
+      if (summaryStartIdx !== -1) {
+        candidateStrings.push(
+          row.cells
+            .slice(summaryStartIdx)
+            .map((c) => c.text)
+            .join(" ")
+        );
+      }
+    }
+  }
+
+  for (const l of rawText.split(/\r?\n/)) {
+    const trimmed = l.trim();
+    if (trimmed) candidateStrings.push(trimmed);
+  }
+
+  let subtotal = 0;
+  let taxableAmount = 0;
+  let cgst = 0;
+  let sgst = 0;
+  let igst = 0;
+  let combinedTax = 0;
+  let totalTax = 0;
+  let grandTotal = 0;
+  let genericTotal = 0;
+  let inHsnSummaryBlock = false;
+
+  for (const line of candidateStrings) {
+    const l = line.toLowerCase().trim();
+
+    if (/hsn\s*\/?\s*sac|hsn\s+summary|tax\s+summary/.test(l)) {
+      inHsnSummaryBlock = true;
+      continue;
+    }
+
+    const nums = extractMoneyNumbers(line).filter((n) => n > 0);
+    if (nums.length === 0) continue;
+    const lastNum = nums[nums.length - 1];
+
+    if (
+      /sub[\s\-]*total|taxable\s*(?:value|amount)|total\s*taxable|goods\s*value|basic\s*(?:total|amount)/i.test(
+        l
+      )
+    ) {
+      if (!inHsnSummaryBlock && lastNum > 0) {
+        subtotal = Math.max(subtotal, lastNum);
+        taxableAmount = Math.max(taxableAmount, lastNum);
+      }
+      continue;
+    }
+
+    if (
+      /grand\s*total|invoice\s*total|net\s*(?:total|amount|payable)|total\s*(?:amount|payable|invoice\s*amount)|bill\s*total|payable\s*amount|amount\s*payable|final\s*total|total\s*\(\s*incl/i.test(
+        l
+      )
+    ) {
+      grandTotal = Math.max(grandTotal, lastNum);
+      continue;
+    }
+
+    if (
+      /total\s*(?:gst|tax)|gst\s*total|tax\s*amount/i.test(l) ||
+      (l.startsWith("gst") && !l.includes("gstin"))
+    ) {
+      totalTax = Math.max(totalTax, lastNum);
+      continue;
+    }
+
+    // Combined CGST + SGST on one line (avoid doubling!)
+    if (l.includes("cgst") && l.includes("sgst")) {
+      if (nums.length >= 2 && nums[0] + nums[1] > lastNum * 0.9) {
+        // e.g. "CGST 900 SGST 900"
+        cgst = Math.max(cgst, nums[0]);
+        sgst = Math.max(sgst, nums[1]);
+      } else {
+        // e.g. "CGST + SGST = Rs. 180"
+        combinedTax = Math.max(combinedTax, lastNum);
+      }
+      continue;
+    }
+
+    if (!inHsnSummaryBlock) {
+      if (l.includes("cgst") && !l.includes("cgst%")) {
+        cgst = Math.max(cgst, lastNum);
+      }
+      if ((l.includes("sgst") || l.includes("utgst")) && !l.includes("sgst%")) {
+        sgst = Math.max(sgst, lastNum);
+      }
+      if (l.includes("igst") && !l.includes("igst%")) {
+        igst = Math.max(igst, lastNum);
+      }
+    }
+
+    if (/^total\b/i.test(l) && nums.length <= 2) {
+      genericTotal = Math.max(genericTotal, lastNum);
+    }
+  }
+
+  const splitSum = Math.round((cgst + sgst + igst) * 100) / 100;
+  if (totalTax === 0) {
+    totalTax = Math.max(splitSum, combinedTax);
+  }
+  if (combinedTax > 0 && cgst === 0 && sgst === 0) {
+    cgst = Math.round((combinedTax / 2) * 100) / 100;
+    sgst = Math.round((combinedTax - cgst) * 100) / 100;
+  }
+
+  if (grandTotal === 0 && genericTotal > 0) {
+    grandTotal = genericTotal;
+  }
+
+  if (grandTotal === 0 && subtotal > 0 && totalTax > 0) {
+    grandTotal = Math.round((subtotal + totalTax) * 100) / 100;
+  }
+
+  if (subtotal === 0 && grandTotal > 0 && totalTax > 0 && grandTotal > totalTax) {
+    subtotal = Math.round((grandTotal - totalTax) * 100) / 100;
+  }
+
+  const isTaxInclusive = totalTax > 0 || (grandTotal > subtotal && subtotal > 0);
+  const effectiveTaxRate =
+    subtotal > 0 && totalTax > 0 ? Math.round((totalTax / subtotal) * 1000) / 10 : undefined;
+
+  return {
+    subtotal: subtotal || 0,
+    taxableAmount: taxableAmount || subtotal || 0,
+    cgst,
+    sgst,
+    igst,
+    totalTax,
+    grandTotal: grandTotal || subtotal || 0,
+    isTaxInclusive,
+    effectiveTaxRate,
+  };
+}
+
+function isSummaryStopLine(line: string): boolean {
+  const l = line.toLowerCase().trim();
+  return (
+    /^sub[\s\-]*total\b/.test(l) ||
+    /^grand\s*total\b/.test(l) ||
+    /^invoice\s*total\b/.test(l) ||
+    /^total\s*(?:amount|taxable|gst|tax|payable|value|invoice)/.test(l) ||
+    /^hsn\s*\/?\s*sac\b/.test(l) ||
+    /^hsn\s+summary\b/.test(l) ||
+    /^tax\s+summary\b/.test(l) ||
+    /^amount\s+(?:chargeable|in\s+words)\b/.test(l) ||
+    /^bank\s*(?:details|name)\b/.test(l) ||
+    /^terms\s*(?:&|and)?\s*conditions\b/.test(l) ||
+    /^authorised\s+signatory\b/.test(l) ||
+    /^authorized\s+signatory\b/.test(l) ||
+    /^declaration\s*:/.test(l)
+  );
+}
+
+function isExcludedLine(line: string): boolean {
+  const l = line.toLowerCase().trim();
+  if (l.length < 2) return true;
+  if (isSummaryStopLine(l)) return true;
+
+  if (
+    l.startsWith("subtotal") ||
+    l.startsWith("sub-total") ||
+    l.startsWith("sub total") ||
+    l.startsWith("grand total") ||
+    l.startsWith("total amount") ||
+    l.startsWith("total taxable") ||
+    l.startsWith("total qty") ||
+    l.startsWith("total gst") ||
+    l.startsWith("total tax") ||
+    l.startsWith("taxable") ||
+    l.startsWith("round off") ||
+    l.startsWith("buyer") ||
+    l.startsWith("consignee") ||
+    l.startsWith("customer") ||
+    l.startsWith("bill to") ||
+    l.startsWith("billed to") ||
+    l.startsWith("shipped to") ||
+    l.startsWith("ship to") ||
+    l.startsWith("invoice no") ||
+    l.startsWith("invoice date") ||
+    l.startsWith("dated") ||
+    l.startsWith("note") ||
+    l.startsWith("phone") ||
+    l.startsWith("mobile") ||
+    l.startsWith("email") ||
+    l.startsWith("supplier") ||
+    l.startsWith("seller") ||
+    l.startsWith("vendor") ||
+    l.startsWith("place of supply") ||
+    l.startsWith("state code") ||
+    l.startsWith("vehicle no") ||
+    l.startsWith("e-way") ||
+    l.startsWith("cgst") ||
+    l.startsWith("sgst") ||
+    l.startsWith("utgst") ||
+    l.startsWith("igst") ||
+    l.startsWith("gst ") ||
+    l.startsWith("gst:") ||
+    l.startsWith("gstin") ||
+    l.startsWith("pan ") ||
+    l.startsWith("cin ") ||
+    l.startsWith("terms") ||
+    l.startsWith("bank ") ||
+    l.startsWith("account no") ||
+    l.startsWith("a/c no") ||
+    l.startsWith("ifsc") ||
+    l.startsWith("for ") ||
+    l.startsWith("e. & o.e") ||
+    /\bgstin\b|\bpan\s*no\b|\bifsc\b/i.test(l) ||
+    l.includes("tax invoice") ||
+    l.includes("bill of supply") ||
+    l.includes("delivery challan") ||
+    l.includes("original for recipient") ||
+    l.includes("duplicate for transporter")
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function isTableHeaderLine(line: string): boolean {
+  const l = line.toLowerCase();
+  if (/hsn\s*\/?\s*sac.*taxable.*(?:cgst|sgst|igst)/i.test(l) && !/\b(?:qty|quantity|rate|price)\b/i.test(l)) {
+    return false; // HSN tax summary table, NOT item table
+  }
+  const hasName = /\b(?:description|particulars|items?|products?|goods|desc|item\s*name|product\s*name|material)\b/i.test(
+    l
+  );
+  const hasQty = /\b(?:qty|quantity|quantities|billed\s*qty|invoiced\s*qty|nos|count)\b/i.test(l);
+  const hasRate = /\b(?:rate|price|unit\s*price|unit\s*rate|cost|basic\s*rate|basic\s*price|mrp)\b/i.test(
+    l
+  );
+  const hasAmount = /\b(?:amount|amt|total|value|taxable)\b/i.test(l);
+  const hasHsn = /\b(?:hsn|sac)\b/i.test(l);
+
+  return (hasName && (hasQty || hasRate || hasHsn || hasAmount)) || (hasQty && hasRate);
+}
+
+type ColRole =
+  | "serial"
+  | "name"
+  | "hsn"
+  | "qty"
+  | "unit"
+  | "mrp"
+  | "rate"
+  | "disc"
+  | "taxable"
+  | "gstPct"
+  | "gstAmt"
+  | "amount"
+  | "unknown";
+
+function classifyHeaderLabel(label: string): ColRole {
+  const c = label.toLowerCase().replace(/\s+/g, " ").trim();
+  if (/^(?:sl\.?\s*no\.?|sr\.?\s*no\.?|s\.?\s*no\.?|no\.?|#)$/.test(c)) return "serial";
+  if (/description|particulars|item\s*name|product\s*name|goods|material|\bitems?\b|\bproducts?\b|\bdesc\b/.test(c))
+    return "name";
+  if (/^(?:hsn|sac|hsn\/sac|hsn\s*code|sku)$/.test(c) || /\b(?:hsn|sac)\b/.test(c)) return "hsn";
+  if (/\b(?:qty|quantity|quantities|billed\s*qty|invoiced\s*qty|nos|count)\b/.test(c)) return "qty";
+  if (/^(?:unit|uom|per|pkg|pack)$/.test(c)) return "unit";
+  if (/\b(?:mrp)\b/.test(c)) return "mrp";
+  if (/\b(?:gst\s*%|tax\s*%|gst\s*rate|tax\s*rate|igst\s*%|cgst\s*%|sgst\s*%)\b/.test(c)) return "gstPct";
+  if (/\b(?:gst\s*amt|gst\s*amount|tax\s*amt|tax\s*amount|total\s*tax|igst\s*amt|cgst\s*amt|sgst\s*amt|cgst|sgst|igst)\b/.test(c))
+    return "gstAmt";
+  if (/^gst$|^tax$/.test(c)) return "gstPct";
+  if (/\b(?:disc|discount)\b/.test(c)) return "disc";
+  if (/\b(?:taxable|taxable\s*val|taxable\s*amt|taxable\s*value)\b/.test(c)) return "taxable";
+  if (/\b(?:rate|price|unit\s*price|unit\s*rate|cost|basic\s*rate|basic\s*price|rate\/unit|price\/unit)\b/.test(c))
+    return "rate";
+  if (/\b(?:amount|amt|total|net\s*amount|net\s*amt|total\s*amt|total\s*amount|line\s*total|value|net\s*value)\b/.test(c))
+    return "amount";
+  return "unknown";
+}
+
+function disambiguateQtyAndRate(
+  valA: number | string | undefined,
+  valB: number | string | undefined,
+  strA?: string,
+  strB?: string,
+  isHeaderMapped: boolean = false
+): { qty: number; rate: number } {
+  const numA = parseNumeric(valA);
+  const numB = parseNumeric(valB);
+
+  if (numA <= 0 || numB <= 0) {
+    return { qty: Math.max(1, numA || numB), rate: numA > 0 ? numA : numB };
+  }
+
+  const sA = String(strA || valA || "").toLowerCase();
+  const sB = String(strB || valB || "").toLowerCase();
+
+  const unitOnA = /(?:pcs|nos|kg|kilo|bag|box|pkt|pks|unit|ltr|litre|btl|can|tin|doz)/i.test(sA);
+  const unitOnB = /(?:pcs|nos|kg|kilo|bag|box|pkt|pks|unit|ltr|litre|btl|can|tin|doz)/i.test(sB);
+
+  if (unitOnA && !unitOnB) return { qty: numA, rate: numB };
+  if (unitOnB && !unitOnA) return { qty: numB, rate: numA };
+
+  const priceOnA = /(?:₹|rs\.?|inr|@|\/\-|\/pc|\/kg|\/unit)/i.test(sA);
+  const priceOnB = /(?:₹|rs\.?|inr|@|\/\-|\/pc|\/kg|\/unit)/i.test(sB);
+
+  if (priceOnA && !priceOnB) return { qty: numB, rate: numA };
+  if (priceOnB && !priceOnA) return { qty: numA, rate: numB };
+
+  if (isHeaderMapped) return { qty: numA, rate: numB };
+
+  const aHasDecimals = !Number.isInteger(numA);
+  const bHasDecimals = !Number.isInteger(numB);
+  if (aHasDecimals && !bHasDecimals) return { qty: numB, rate: numA };
+  if (bHasDecimals && !aHasDecimals) return { qty: numA, rate: numB };
+
+  if (numA > numB && numB <= 100 && numA >= 50) return { qty: numB, rate: numA };
+  if (numB > numA && numA <= 100 && numB >= 50) return { qty: numA, rate: numB };
+
+  return { qty: numA, rate: numB };
+}
+
+function finalizeItemFromFields(input: {
+  rawName: string;
+  qty: number;
+  rate: number;
+  unitStr?: string;
+  hsnCode?: string;
+  lineGstPct?: number;
+  lineGstAmt?: number;
+  lineTaxable?: number;
+  lineAmount?: number;
+}): InternalItem | null {
+  let cleanName = input.rawName
+    .replace(/^[\d\.\-\)\#\s]+/, "")
+    .replace(/[\s\t]+/g, " ")
+    .trim();
+
+  let hsnCode = input.hsnCode;
+  const trailingHsn = cleanName.match(/\s+(\d{4,8})$/);
+  if (trailingHsn) {
+    if (!hsnCode) hsnCode = trailingHsn[1];
+    cleanName = cleanName.slice(0, trailingHsn.index).trim();
+  }
+
+  let qty = input.qty;
+  let rate = input.rate;
+  const lineTaxable = input.lineTaxable || 0;
+  const lineAmount = input.lineAmount || 0;
+  const lineGstAmt = input.lineGstAmt || 0;
+  const lineGstPct = input.lineGstPct || 0;
+
+  // Derive missing qty or rate from line total if available
+  const preTaxTotal = lineTaxable > 0 ? lineTaxable : lineAmount > 0 && lineGstAmt > 0 ? Math.max(0, lineAmount - lineGstAmt) : lineAmount;
+  if (qty <= 0 && rate > 0 && preTaxTotal > 0) {
+    qty = Math.max(1, Math.round((preTaxTotal / rate) * 100) / 100);
+  } else if (rate <= 0 && qty > 0 && preTaxTotal > 0) {
+    rate = preTaxTotal / qty;
+  }
+
+  if (cleanName.length < 2 || qty <= 0 || rate <= 0 || !/[a-zA-Z]/.test(cleanName)) {
+    return null;
+  }
+
+  // Compute line-level tax if clearly provided
+  let lineTaxTotal = 0;
+  if (lineGstAmt > 0) {
+    lineTaxTotal = lineGstAmt;
+  } else if (lineGstPct > 0 && lineAmount > 0) {
+    const baseProd = qty * rate;
+    const expectedWithGst = baseProd * (1 + lineGstPct / 100);
+    if (Math.abs(lineAmount - expectedWithGst) <= Math.max(3, lineAmount * 0.02)) {
+      lineTaxTotal = Math.round((lineAmount - baseProd) * 100) / 100;
+    } else if (Math.abs(lineAmount - baseProd) <= Math.max(3, lineAmount * 0.02)) {
+      // Rate & lineAmount already match pre-tax base OR incl-tax; let bill summary verify before adding!
+      lineTaxTotal = 0;
+    } else {
+      lineTaxTotal = Math.round(baseProd * (lineGstPct / 100) * 100) / 100;
+    }
+  } else if (lineTaxable > 0 && lineAmount > lineTaxable + 0.5) {
+    lineTaxTotal = Math.round((lineAmount - lineTaxable) * 100) / 100;
+  }
+
+  const baseRate = Math.round(rate * 100) / 100;
+  const unit = normalizeUnit(input.unitStr || "Units");
+  const perUnitTax = lineTaxTotal > 0 ? Math.round((lineTaxTotal / qty) * 100) / 100 : 0;
+  const inclusiveCost = Math.round((baseRate + perUnitTax) * 100) / 100;
+
+  return {
+    name: cleanName,
+    sku: hsnCode ? `SKU-${hsnCode}` : generateSkuFromName(cleanName),
+    quantity: qty,
+    unit,
+    baseCostPrice: baseRate,
+    costPrice: inclusiveCost,
+    taxAmount: perUnitTax,
+    taxRate: baseRate > 0 && perUnitTax > 0 ? Math.round((perUnitTax / baseRate) * 1000) / 10 : lineGstPct || 0,
+    suggestedSellingPrice: Math.max(Math.round(inclusiveCost * 1.25), Math.round(inclusiveCost + 1)),
+    hsn: hsnCode,
+    lineTaxTotal,
+    lineGstPct,
+    lineAmount,
+  };
+}
+
+interface CoordHeaderCol {
+  role: ColRole;
+  x: number;
+  endX: number;
+  centerX: number;
+}
+
+/**
+ * Tier 1: Coordinate-aware table extraction using exact PDF x/y spans.
+ */
+function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
+  const items: InternalItem[] = [];
+  let activeCols: CoordHeaderCol[] = [];
+  let inTable = false;
+  let pendingNameBuffer = "";
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowText = row.cells.map((c) => c.text).join(" ").trim();
+
+    if (isTableHeaderLine(rowText) && row.cells.length >= 2) {
+      const mappedCols: CoordHeaderCol[] = row.cells.map((c) => ({
+        role: classifyHeaderLabel(c.text),
+        x: c.x,
+        endX: c.endX,
+        centerX: c.centerX,
+      }));
+      const hasName = mappedCols.some((c) => c.role === "name");
+      const hasNumericCol = mappedCols.some(
+        (c) => c.role === "qty" || c.role === "rate" || c.role === "amount"
+      );
+
+      if (hasName && hasNumericCol) {
+        activeCols = mappedCols.sort((a, b) => a.centerX - b.centerX);
+        inTable = true;
+        pendingNameBuffer = "";
+        continue;
+      }
+    }
+
+    if (!inTable || activeCols.length === 0) continue;
+
+    if (isSummaryStopLine(rowText)) {
+      inTable = false;
+      pendingNameBuffer = "";
+      continue;
+    }
+
+    if (isExcludedLine(rowText)) continue;
+
+    // Assign each cell in this row to its closest header column
+    const bucket = new Map<ColRole, string[]>();
+    let serialText = "";
+
+    for (const cell of row.cells) {
+      let bestCol = activeCols[0];
+      let bestDist = Infinity;
+
+      for (const col of activeCols) {
+        // Overlap distance (0 if horizontal projection overlaps the header column!)
+        const overlap = Math.min(cell.endX, col.endX) - Math.max(cell.x, col.x);
+        const dist =
+          overlap > 0
+            ? Math.abs(cell.centerX - col.centerX) * 0.35
+            : Math.min(
+                Math.abs(cell.centerX - col.centerX),
+                Math.abs(cell.x - col.x)
+              );
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestCol = col;
+        }
+      }
+
+      if (bestCol.role === "serial") {
+        serialText += (serialText ? " " : "") + cell.text;
+      } else {
+        const list = bucket.get(bestCol.role) || [];
+        list.push(cell.text);
+        bucket.set(bestCol.role, list);
+      }
+    }
+
+    const nameCellText = (bucket.get("name") || []).join(" ").trim();
+    const hsnText = (bucket.get("hsn") || []).join("").trim();
+    const qtyRaw = (bucket.get("qty") || []).join(" ").trim();
+    const unitRaw = (bucket.get("unit") || []).join(" ").trim();
+    const rateRaw = (bucket.get("rate") || []).join(" ").trim();
+    const taxableRaw = (bucket.get("taxable") || []).join(" ").trim();
+    const gstPctRaw = (bucket.get("gstPct") || []).join(" ").trim();
+    const gstAmtRaw = (bucket.get("gstAmt") || []).join(" ").trim();
+    const amountRaw = (bucket.get("amount") || []).join(" ").trim();
+
+    const parsedQty = parseQtyAndInlineUnit(qtyRaw);
+    let qtyNum = parsedQty.qty;
+    let unitStr = unitRaw || parsedQty.unit || "";
+    let rateNum = parseNumeric(rateRaw);
+    const taxableNum = parseNumeric(taxableRaw);
+    const amountNum = parseNumeric(amountRaw);
+    const gstPctNum = gstPctRaw.includes("%") || parseNumeric(gstPctRaw) <= 28 ? parseNumeric(gstPctRaw) : 0;
+    const gstAmtNum = parseNumeric(gstAmtRaw);
+
+    const hasAnyNumbers = qtyNum > 0 || rateNum > 0 || amountNum > 0 || taxableNum > 0;
+
+    // Wrapped description support: text-only row under Name column (skip 2-line sub-header labels)
+    if (nameCellText && !hasAnyNumbers && /[a-zA-Z]/.test(nameCellText)) {
+      if (
+        items.length === 0 &&
+        /^(?:no\.?|name|goods|items?|description|billed|shipped|of\s+goods|per|disc\.?\s*%?|val(?:ue)?|amt|incl\.?\s*of\s*tax|rate)$/i.test(
+          nameCellText
+        )
+      ) {
+        continue;
+      }
+      const nextRow = rows[i + 1];
+      const nextHasNumbers =
+        nextRow &&
+        nextRow.cells.some((c) => /\d/.test(c.text)) &&
+        !isSummaryStopLine(nextRow.cells.map((c) => c.text).join(" "));
+      if (serialText || (nextHasNumbers && items.length === 0)) {
+        pendingNameBuffer = `${pendingNameBuffer} ${nameCellText}`.trim();
+      } else if (items.length > 0 && !serialText) {
+        // Append continuation text to previous item's name
+        items[items.length - 1].name = `${items[items.length - 1].name} ${nameCellText}`.trim();
+      } else {
+        pendingNameBuffer = `${pendingNameBuffer} ${nameCellText}`.trim();
+      }
+      continue;
+    }
+
+    if (!hasAnyNumbers) continue;
+
+    // Combine serial-stripped name or pending buffered name
+    let combinedName = `${pendingNameBuffer} ${nameCellText}`.trim();
+    pendingNameBuffer = "";
+    if (!combinedName && serialText && /[a-zA-Z]/.test(serialText)) {
+      combinedName = serialText;
+    }
+
+    // Check if qty & rate were swapped or had explicit units/currency cues
+    if (qtyNum > 0 && rateNum > 0) {
+      const dis = disambiguateQtyAndRate(qtyNum, rateNum, qtyRaw, rateRaw, true);
+      // Only accept disambiguation swap if mathematically consistent with line total
+      const lineRef = taxableNum || amountNum;
+      if (dis.qty !== qtyNum && lineRef > 0) {
+        const directDiff = Math.abs(qtyNum * rateNum - lineRef);
+        const swapDiff = Math.abs(dis.qty * dis.rate - lineRef);
+        if (swapDiff <= directDiff) {
+          qtyNum = dis.qty;
+          rateNum = dis.rate;
+        }
+      } else {
+        qtyNum = dis.qty;
+        rateNum = dis.rate;
+      }
+    }
+
+    if (!unitStr && rateRaw) {
+      const uMatch = rateRaw.match(/\/\s*([a-zA-Z]+)/);
+      if (uMatch) unitStr = uMatch[1];
+    }
+
+    const item = finalizeItemFromFields({
+      rawName: combinedName,
+      qty: qtyNum,
+      rate: rateNum,
+      unitStr,
+      hsnCode: /^\d{4,8}$/.test(hsnText) ? hsnText : undefined,
+      lineGstPct: gstPctNum,
+      lineGstAmt: gstAmtNum,
+      lineTaxable: taxableNum,
+      lineAmount: amountNum,
+    });
+
+    if (item) items.push(item);
+  }
+
+  return items;
+}
+
+/**
+ * Tier 2: Tokenized / delimited line parser for pasted text OR headerless PDFs.
+ */
+function extractFromTextLines(rawText: string): InternalItem[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  const items: InternalItem[] = [];
+  const visitedKeys = new Set<string>();
+
+  const pushUnique = (item: InternalItem | null): boolean => {
+    if (!item) return false;
+    const key = `${item.name.toLowerCase()}|${item.quantity}|${item.baseCostPrice}`;
+    if (visitedKeys.has(key)) return false;
+    visitedKeys.add(key);
+    items.push(item);
+    return true;
+  };
+
+  interface HeaderColIdx {
+    totalCols: number;
+    hasSerialCol: boolean;
+    nameIdx: number;
+    hsnIdx: number;
+    qtyIdx: number;
+    rateIdx: number;
+    unitIdx: number;
+    taxableIdx: number;
+    gstPctIdx: number;
+    gstAmtIdx: number;
+    amountIdx: number;
+  }
+
+  const mapHeader = (line: string, delim: string): HeaderColIdx => {
+    const cols =
+      delim === "pipe"
+        ? line.split("|")
+        : delim === "tab"
+        ? line.split("\t")
+        : delim === "multispace"
+        ? line.split(/\s{2,}/)
+        : delim === "comma"
+        ? line.split(",")
+        : line.split(/\s{2,}|\t+|\|/);
+
+    const cleanCols = cols.map((c) => c.trim()).filter(Boolean);
+    const map: HeaderColIdx = {
+      totalCols: cleanCols.length,
+      hasSerialCol: false,
+      nameIdx: -1,
+      hsnIdx: -1,
+      qtyIdx: -1,
+      rateIdx: -1,
+      unitIdx: -1,
+      taxableIdx: -1,
+      gstPctIdx: -1,
+      gstAmtIdx: -1,
+      amountIdx: -1,
+    };
+
+    cleanCols.forEach((col, idx) => {
+      const role = classifyHeaderLabel(col);
+      if (role === "serial") map.hasSerialCol = true;
+      else if (role === "name" && map.nameIdx === -1) map.nameIdx = idx;
+      else if (role === "hsn" && map.hsnIdx === -1) map.hsnIdx = idx;
+      else if (role === "qty" && map.qtyIdx === -1) map.qtyIdx = idx;
+      else if (role === "rate" && map.rateIdx === -1) map.rateIdx = idx;
+      else if (role === "unit" && map.unitIdx === -1) map.unitIdx = idx;
+      else if (role === "taxable" && map.taxableIdx === -1) map.taxableIdx = idx;
+      else if (role === "gstPct" && map.gstPctIdx === -1) map.gstPctIdx = idx;
+      else if (role === "gstAmt" && map.gstAmtIdx === -1) map.gstAmtIdx = idx;
+      else if (role === "amount" && map.amountIdx === -1) map.amountIdx = idx;
+    });
+    return map;
+  };
+
+  let activeHeaderMap: HeaderColIdx | null = null;
+  const hasExplicitHeader = lines.some((l) => isTableHeaderLine(l));
+  let seenExplicitHeader = false;
+  let stoppedAtSummary = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (isTableHeaderLine(line)) {
+      seenExplicitHeader = true;
+      stoppedAtSummary = false;
+      const delim = line.includes("|")
+        ? "pipe"
+        : line.includes("\t")
+        ? "tab"
+        : /\s{2,}/.test(line)
+        ? "multispace"
+        : line.includes(",") && (line.match(/,/g) || []).length >= 3
+        ? "comma"
+        : null;
+      if (delim) activeHeaderMap = mapHeader(line, delim);
+      continue;
+    }
+
+    if (hasExplicitHeader && (!seenExplicitHeader || stoppedAtSummary)) continue;
+    if (isSummaryStopLine(line)) {
+      if (seenExplicitHeader) stoppedAtSummary = true;
+      continue;
+    }
+    if (isExcludedLine(line)) continue;
+
+    // Delimited Strategy
+    const delimiter = line.includes("|")
+      ? "pipe"
+      : line.includes("\t")
+      ? "tab"
+      : /\s{2,}/.test(line)
+      ? "multispace"
+      : line.includes(",") && (line.match(/,/g) || []).length >= 3
+      ? "comma"
+      : null;
+
+    if (delimiter) {
+      const rawCols =
+        delimiter === "pipe"
+          ? line.split("|")
+          : delimiter === "tab"
+          ? line.split("\t")
+          : delimiter === "multispace"
+          ? line.split(/\s{2,}/)
+          : line.split(",");
+      const cols = rawCols.map((c) => c.trim()).filter(Boolean);
+
+      if (cols.length >= 3) {
+        if (
+          activeHeaderMap &&
+          activeHeaderMap.nameIdx !== -1 &&
+          activeHeaderMap.qtyIdx !== -1 &&
+          activeHeaderMap.rateIdx !== -1 &&
+          cols.length >= Math.min(activeHeaderMap.totalCols, activeHeaderMap.rateIdx + 1)
+        ) {
+          const rowHasSerial = /^\d{1,4}[\.\)]?$/.test(cols[0]);
+          const shift = rowHasSerial && !activeHeaderMap.hasSerialCol ? 1 : 0;
+
+          const nameIdx = activeHeaderMap.nameIdx + shift;
+          const qtyIdx = activeHeaderMap.qtyIdx + shift;
+          const rateIdx = activeHeaderMap.rateIdx + shift;
+          const unitIdx = activeHeaderMap.unitIdx !== -1 ? activeHeaderMap.unitIdx + shift : -1;
+          const hsnIdx = activeHeaderMap.hsnIdx !== -1 ? activeHeaderMap.hsnIdx + shift : -1;
+          const gstPctIdx = activeHeaderMap.gstPctIdx !== -1 ? activeHeaderMap.gstPctIdx + shift : -1;
+          const gstAmtIdx = activeHeaderMap.gstAmtIdx !== -1 ? activeHeaderMap.gstAmtIdx + shift : -1;
+          const taxableIdx = activeHeaderMap.taxableIdx !== -1 ? activeHeaderMap.taxableIdx + shift : -1;
+          const amountIdx = activeHeaderMap.amountIdx !== -1 ? activeHeaderMap.amountIdx + shift : -1;
+
+          if (nameIdx < cols.length && qtyIdx < cols.length && rateIdx < cols.length) {
+            const rawQty = cols[qtyIdx];
+            const rawRate = cols[rateIdx];
+            const qParsed = parseQtyAndInlineUnit(rawQty);
+            const dis = disambiguateQtyAndRate(qParsed.qty || rawQty, rawRate, rawQty, rawRate, true);
+            const item = finalizeItemFromFields({
+              rawName: cols[nameIdx],
+              qty: dis.qty,
+              rate: dis.rate,
+              unitStr: (unitIdx !== -1 && cols[unitIdx]) || qParsed.unit,
+              hsnCode: hsnIdx !== -1 && /^\d{4,8}$/.test(cols[hsnIdx] || "") ? cols[hsnIdx] : undefined,
+              lineGstPct: gstPctIdx !== -1 && cols[gstPctIdx] ? parseNumeric(cols[gstPctIdx]) : 0,
+              lineGstAmt: gstAmtIdx !== -1 && cols[gstAmtIdx] ? parseNumeric(cols[gstAmtIdx]) : 0,
+              lineTaxable: taxableIdx !== -1 && cols[taxableIdx] ? parseNumeric(cols[taxableIdx]) : 0,
+              lineAmount: amountIdx !== -1 && cols[amountIdx] ? parseNumeric(cols[amountIdx]) : 0,
+            });
+            if (pushUnique(item)) continue;
+          }
+        }
+
+        // Factor-based fallback over columns
+        const startIdx = /^\d{1,4}[\.\)]?$/.test(cols[0]) ? 1 : 0;
+        if (startIdx < cols.length && /[a-zA-Z]/.test(cols[startIdx])) {
+          const rest = cols.slice(startIdx + 1);
+          let hsn: string | undefined;
+          let unit = "Units";
+          let gstPct = 0;
+          const candidateNums: Array<{ num: number; raw: string }> = [];
+
+          for (let c = 0; c < rest.length; c++) {
+            const colText = rest[c];
+            if (!hsn && c === 0 && /^\d{4,8}$/.test(colText)) {
+              hsn = colText;
+              continue;
+            }
+            if (/%/.test(colText)) {
+              const p = parseNumeric(colText);
+              if (p > 0 && p <= 28 && gstPct === 0) gstPct = p;
+              continue;
+            }
+            const qInline = parseQtyAndInlineUnit(colText);
+            if (qInline.unit && qInline.qty > 0) {
+              unit = qInline.unit;
+              candidateNums.push({ num: qInline.qty, raw: colText });
+              continue;
+            }
+            if (/^[a-zA-Z]{2,8}$/.test(colText) && !/(?:total|tax|gst|disc|free)/i.test(colText)) {
+              unit = colText;
+              continue;
+            }
+            const num = parseNumeric(colText);
+            if (num > 0) candidateNums.push({ num, raw: colText });
+          }
+
+          if (candidateNums.length >= 2) {
+            let qty = 0;
+            let rate = 0;
+            let lineAmount = 0;
+
+            if (candidateNums.length === 2) {
+              const res = disambiguateQtyAndRate(
+                candidateNums[0].num,
+                candidateNums[1].num,
+                candidateNums[0].raw,
+                candidateNums[1].raw,
+                false
+              );
+              qty = res.qty;
+              rate = res.rate;
+            } else {
+              let found = false;
+              for (let tIdx = candidateNums.length - 1; tIdx >= 0; tIdx--) {
+                const candidateTotal = candidateNums[tIdx].num;
+                for (let a = 0; a < tIdx; a++) {
+                  for (let b = a + 1; b < tIdx; b++) {
+                    const baseProd = candidateNums[a].num * candidateNums[b].num;
+                    const inclProd = gstPct > 0 ? baseProd * (1 + gstPct / 100) : baseProd;
+                    if (
+                      Math.abs(baseProd - candidateTotal) < Math.max(3, candidateTotal * 0.05) ||
+                      (gstPct > 0 && Math.abs(inclProd - candidateTotal) < Math.max(3, candidateTotal * 0.05))
+                    ) {
+                      const res = disambiguateQtyAndRate(
+                        candidateNums[a].num,
+                        candidateNums[b].num,
+                        candidateNums[a].raw,
+                        candidateNums[b].raw,
+                        false
+                      );
+                      qty = res.qty;
+                      rate = res.rate;
+                      lineAmount = candidateTotal;
+                      found = true;
+                      break;
+                    }
+                  }
+                  if (found) break;
+                }
+                if (found) break;
+              }
+              if (!found) {
+                const res = disambiguateQtyAndRate(
+                  candidateNums[0].num,
+                  candidateNums[1].num,
+                  candidateNums[0].raw,
+                  candidateNums[1].raw,
+                  false
+                );
+                qty = res.qty;
+                rate = res.rate;
+                lineAmount = candidateNums[candidateNums.length - 1].num;
+              }
+            }
+
+            if (
+              pushUnique(
+                finalizeItemFromFields({
+                  rawName: cols[startIdx],
+                  qty,
+                  rate,
+                  unitStr: unit,
+                  hsnCode: hsn,
+                  lineGstPct: gstPct,
+                  lineAmount,
+                })
+              )
+            ) {
+              continue;
+            }
+          }
+        }
+      }
+    }
+
+    // Strategy 2: Multi-line item (name on line i, numbers on line i+1)
+    if (i < lines.length - 1) {
+      const nextLine = lines[i + 1];
+      if (!isExcludedLine(nextLine) && !isTableHeaderLine(nextLine)) {
+        const nextTokens = nextLine.split(/\s{2,}|\t+|\||\s+/).map((t) => t.trim()).filter(Boolean);
+        const hasLongWord = nextTokens.some(
+          (t) =>
+            t.length > 6 &&
+            /[a-zA-Z]{3,}/.test(t) &&
+            !/^(boxes|pcs|box|pc|nos|kg|kilo|bag|bags|pks|pack|pkt|units|ltr|litre|bottles|btl)$/i.test(
+              t
+            )
+        );
+        if (nextTokens.length >= 2 && !hasLongWord) {
+          let hsn: string | undefined;
+          let unit = "Units";
+          const candidateNums: Array<{ num: number; raw: string }> = [];
+          for (let n = 0; n < nextTokens.length; n++) {
+            const tok = nextTokens[n];
+            if (!hsn && n === 0 && /^\d{4,8}$/.test(tok)) {
+              hsn = tok;
+              continue;
+            }
+            if (/^[a-zA-Z]{2,8}$/.test(tok)) {
+              unit = tok;
+              continue;
+            }
+            const num = parseNumeric(tok);
+            if (num > 0) candidateNums.push({ num, raw: tok });
+          }
+          if (candidateNums.length >= 2 && /[a-zA-Z]/.test(line)) {
+            const res = disambiguateQtyAndRate(
+              candidateNums[0].num,
+              candidateNums[1].num,
+              candidateNums[0].raw,
+              candidateNums[1].raw,
+              false
+            );
+            if (
+              pushUnique(
+                finalizeItemFromFields({
+                  rawName: line,
+                  qty: res.qty,
+                  rate: res.rate,
+                  unitStr: unit,
+                  hsnCode: hsn,
+                  lineAmount: candidateNums.length >= 3 ? candidateNums[candidateNums.length - 1].num : 0,
+                })
+              )
+            ) {
+              i++;
+              continue;
+            }
+          }
+        }
+      }
+    }
+
+    // Strategy 3: Tagged key-value line
+    const kwMatch = line.match(
+      /(?:item|product|desc)?[:\s]*([A-Za-z0-9\s\.\-_/'"&]+?)(?:qty|quantity|count)[:\s]+(\d+(?:\.\d+)?)\s*([a-zA-Z]{2,6})?\s*(?:rate|price|cost|mrp)?[:\s]+(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*(?:\.\d+)?)/i
+    );
+    if (kwMatch) {
+      if (
+        pushUnique(
+          finalizeItemFromFields({
+            rawName: kwMatch[1],
+            qty: parseNumeric(kwMatch[2]),
+            rate: parseNumeric(kwMatch[4]),
+            unitStr: kwMatch[3] || "Pcs",
+          })
+        )
+      ) {
+        continue;
+      }
+    }
+
+    // Strategy 4: Universal Right-Tail Numeric Tokenizer (handles single-spaced 2..6 numeric columns + % + currency!)
+    const rawTokens = line.split(/\s+/).filter(Boolean);
+    if (rawTokens.length >= 3) {
+      const tailTokens: string[] = [];
+      let nameCutoff = rawTokens.length;
+
+      for (let t = rawTokens.length - 1; t >= 1; t--) {
+        const tok = rawTokens[t];
+        const prevTok = rawTokens[t - 1] || "";
+        const isCurrencyPrefix = /^(?:₹|rs\.?|inr)$/i.test(tok);
+        const isNumericToken = /^(?:₹|rs\.?|inr)?\s*\d+(?:,\d{2,3})*(?:\.\d{1,2})?(?:\/\-|%)?$/i.test(
+          tok
+        );
+        const isQtyUnitCombined = /^\d+(?:\.\d+)?(?:pcs|nos|kg|gm|bag|bags|box|pkt|pks|ltr|ml|btl)$/i.test(
+          tok
+        );
+        const isUnitToken =
+          /^(?:boxes|box|pcs|pc|nos|kg|kilo|gm|gram|bag|bags|pkt|pks|pk|pack|pouch|ltr|liter|litre|btl|bottles?|tin|can|jar|doz|dozen|units?)$/i.test(
+            tok
+          ) && t > 1;
+
+        if (isCurrencyPrefix && tailTokens.length > 0) {
+          tailTokens[0] = `${tok} ${tailTokens[0]}`;
+          nameCutoff = t;
+        } else if (isNumericToken || isQtyUnitCombined) {
+          // Guard against stealing trailing weight/size inside product name like "10 kg" when no numbers exist after
+          const combined = isUnitToken || (isNumericToken && /^(?:kg|g|gm|ml|ltr|l|pack|pk)$/i.test(prevTok));
+          if (tailTokens.length === 0 && !isNumericToken && !isQtyUnitCombined) break;
+          void combined;
+          tailTokens.unshift(tok);
+          nameCutoff = t;
+        } else if (isUnitToken && tailTokens.length > 0) {
+          tailTokens.unshift(tok);
+          nameCutoff = t;
+        } else {
+          break;
+        }
+      }
+
+      if (tailTokens.length >= 2 && nameCutoff >= 1) {
+        const rawNameTokens = rawTokens.slice(0, nameCutoff);
+        // Strip leading HSN from numeric tail if HSN was captured into tailTokens (4-8 integer at start of tail!)
+        let extractedHsn: string | undefined;
+        if (
+          rawNameTokens.length >= 1 &&
+          /^\d{4,8}$/.test(tailTokens[0]) &&
+          tailTokens.length >= 3
+        ) {
+          extractedHsn = tailTokens.shift();
+        }
+
+        const candidateNums: Array<{ num: number; raw: string }> = [];
+        let unitTok = "Units";
+        let gstPct = 0;
+
+        for (let k = 0; k < tailTokens.length; k++) {
+          const tok = tailTokens[k];
+          if (/%$/.test(tok)) {
+            const p = parseNumeric(tok);
+            if (p > 0 && p <= 28 && gstPct === 0) gstPct = p;
+            continue;
+          }
+          if (/^[a-zA-Z]+$/.test(tok)) {
+            unitTok = tok;
+            continue;
+          }
+          const qInline = parseQtyAndInlineUnit(tok);
+          if (qInline.unit && qInline.qty > 0) {
+            unitTok = qInline.unit;
+            candidateNums.push({ num: qInline.qty, raw: `${qInline.qty} ${qInline.unit}` });
+            continue;
+          }
+          const nextIsUnit = k + 1 < tailTokens.length && /^[a-zA-Z]+$/.test(tailTokens[k + 1]);
+          const n = parseNumeric(tok);
+          if (n > 0) {
+            candidateNums.push({
+              num: n,
+              raw: nextIsUnit ? `${tok} ${tailTokens[k + 1]}` : tok,
+            });
+          }
+        }
+
+        const candidateName = rawNameTokens.join(" ").trim();
+        if (candidateNums.length >= 2 && /[a-zA-Z]{2,}/.test(candidateName)) {
+          let qty = 0;
+          let rate = 0;
+          let lineAmount = 0;
+
+          if (candidateNums.length === 2) {
+            const res = disambiguateQtyAndRate(
+              candidateNums[0].num,
+              candidateNums[1].num,
+              candidateNums[0].raw,
+              candidateNums[1].raw,
+              false
+            );
+            qty = res.qty;
+            rate = res.rate;
+          } else {
+            let found = false;
+            for (let tIdx = candidateNums.length - 1; tIdx >= 2; tIdx--) {
+              const totalCand = candidateNums[tIdx].num;
+              for (let a = 0; a < tIdx; a++) {
+                for (let b = a + 1; b < tIdx; b++) {
+                  const baseProd = candidateNums[a].num * candidateNums[b].num;
+                  const inclProd = gstPct > 0 ? baseProd * (1 + gstPct / 100) : baseProd;
+                  if (
+                    Math.abs(baseProd - totalCand) < Math.max(3, totalCand * 0.05) ||
+                    (gstPct > 0 && Math.abs(inclProd - totalCand) < Math.max(3, totalCand * 0.05))
+                  ) {
+                    const res = disambiguateQtyAndRate(
+                      candidateNums[a].num,
+                      candidateNums[b].num,
+                      candidateNums[a].raw,
+                      candidateNums[b].raw,
+                      false
+                    );
+                    qty = res.qty;
+                    rate = res.rate;
+                    lineAmount = totalCand;
+                    found = true;
+                    break;
+                  }
+                }
+                if (found) break;
+              }
+              if (found) break;
+            }
+            if (!found) {
+              const res = disambiguateQtyAndRate(
+                candidateNums[0].num,
+                candidateNums[1].num,
+                candidateNums[0].raw,
+                candidateNums[1].raw,
+                false
+              );
+              qty = res.qty;
+              rate = res.rate;
+              lineAmount = candidateNums[candidateNums.length - 1].num;
+            }
+          }
+
+          if (
+            pushUnique(
+              finalizeItemFromFields({
+                rawName: candidateName,
+                qty,
+                rate,
+                unitStr: unitTok,
+                hsnCode: extractedHsn,
+                lineGstPct: gstPct,
+                lineAmount,
+              })
+            )
+          ) {
+            continue;
+          }
+        }
+      }
+    }
+  }
+
+  return items;
+}
+
+/**
+ * Full invoice parsing entry point supporting both PDF coordinate rows and raw text.
+ */
+export function parseInvoiceDocument(
+  rawText: string,
+  pdfRows?: PdfRow[]
+): {
+  invoiceNumber?: string;
+  supplierName?: string;
+  date?: string;
+  items: ExtractedInvoiceItem[];
+  summary: InvoiceFinancialSummary;
+} {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  let invoiceNumber: string | undefined;
+  let supplierName: string | undefined;
+  let date: string | undefined;
+
+  const headerLines = lines.slice(0, 25);
+  for (const line of headerLines) {
+    // Process tab-separated segments separately so right-column "Invoice No:" doesn't pollute supplierName
+    const segments = line.split("\t").map((s) => s.trim()).filter(Boolean);
+    for (const seg of segments) {
+      if (!invoiceNumber) {
+        const invMatch = seg.match(
+          /\b(?:Invoice|Bill|Inv|Challan|Receipt)\s*(?:No|Num|Number|#|\.)\s*[:\-#]?\s*([A-Za-z0-9\-_/]{2,30})\b/i
+        );
+        if (invMatch && !invMatch[1].toLowerCase().includes("invoice")) {
+          invoiceNumber = invMatch[1].trim();
+        }
+      }
+      if (!date) {
+        const dateMatch = seg.match(
+          /(?:Date|Dated|Bill Date|Inv Date)\s*[:\-]?\s*(\d{1,2}[-/\.]\d{1,2}[-/\.]\d{2,4}|\d{4}[-/\.]\d{1,2}[-/\.]\d{1,2})/i
+        );
+        if (dateMatch) date = dateMatch[1].trim();
+      }
+      if (!supplierName) {
+        const supMatch = seg.match(
+          /(?:Supplier|Vendor|Seller|From|M\/s|M\/S)\s*[:\-]?\s*([A-Za-z0-9\s\.\-_&]{3,60})/i
+        );
+        if (supMatch) {
+          supplierName = supMatch[1].trim();
+        } else if (
+          !/tax|invoice|bill|gstin|pan|original|duplicate|gst|page|to:|buyer:|consignee:|customer:|sl\s*no|date|description|particulars|hsn|qty|rate/i.test(
+            seg
+          ) &&
+          seg.length >= 3 &&
+          seg.length <= 50 &&
+          /[a-zA-Z]/.test(seg)
+        ) {
+          supplierName = seg.replace(/^[0-9\.\-\s]+/, "").trim();
+        }
+      }
+    }
+  }
+
+  // Prefer coordinate-aware table extraction when PDF rows exist, fall back to text parser
+  let internalItems: InternalItem[] = [];
+  if (pdfRows && pdfRows.length > 0) {
+    internalItems = extractFromCoordinateRows(pdfRows);
+  }
+  if (internalItems.length === 0) {
+    internalItems = extractFromTextLines(rawText);
+  }
+
+  const summary = extractInvoiceFinancialSummary(rawText, pdfRows);
+
+  // Allocate GST cleanly without double counting
+  const totalItemsBaseAmount = internalItems.reduce(
+    (sum, it) => sum + it.quantity * it.baseCostPrice,
+    0
+  );
+  const hasLineLevelTaxes = internalItems.some((it) => (it.lineTaxTotal || 0) > 0);
+
+  let effectiveTaxToAllocate = 0;
+  if (!hasLineLevelTaxes) {
+    if (summary.totalTax > 0) {
+      effectiveTaxToAllocate = summary.totalTax;
+    } else if (
+      summary.grandTotal > 0 &&
+      summary.subtotal > 0 &&
+      summary.grandTotal > summary.subtotal + 0.5
+    ) {
+      effectiveTaxToAllocate = Math.round((summary.grandTotal - summary.subtotal) * 100) / 100;
+    } else if (
+      summary.grandTotal > 0 &&
+      totalItemsBaseAmount > 0 &&
+      summary.grandTotal > totalItemsBaseAmount + 1
+    ) {
+      effectiveTaxToAllocate =
+        Math.round((summary.grandTotal - totalItemsBaseAmount) * 100) / 100;
+    }
+  }
+
+  // Anti-double-count check: if item row rates ALREADY sum up to Grand Total (incl. GST)
+  const itemsAlreadyIncludeTax =
+    !hasLineLevelTaxes &&
+    summary.grandTotal > 0 &&
+    summary.totalTax > 0 &&
+    totalItemsBaseAmount > 0 &&
+    Math.abs(totalItemsBaseAmount - summary.grandTotal) <= Math.max(5, summary.grandTotal * 0.02) &&
+    summary.grandTotal > summary.subtotal + 1;
+
+  let isAmbiguous = false;
+  let ambiguityReason = "";
+
+  if (summary.grandTotal > 0 && summary.subtotal > 0 && summary.totalTax > 0) {
+    const expectedTotal = summary.subtotal + summary.totalTax;
+    if (Math.abs(summary.grandTotal - expectedTotal) > Math.max(5, summary.grandTotal * 0.01)) {
+      isAmbiguous = true;
+      ambiguityReason = `Invoice summary mismatch: Grand Total (₹${summary.grandTotal}) ≠ Subtotal + Tax (₹${expectedTotal}). Please verify item costs.`;
+    }
+  }
+
+  if (
+    !itemsAlreadyIncludeTax &&
+    totalItemsBaseAmount > 0 &&
+    summary.subtotal > 0 &&
+    Math.abs(totalItemsBaseAmount - summary.subtotal) > Math.max(5, summary.subtotal * 0.25)
+  ) {
+    isAmbiguous = true;
+    ambiguityReason = `Extracted items base total (₹${Math.round(totalItemsBaseAmount)}) differs from invoice subtotal (₹${summary.subtotal}). Please verify item costs.`;
+  }
+
+  const finalItems: ExtractedInvoiceItem[] = internalItems.map((it) => {
+    let baseCostPrice = it.baseCostPrice;
+    let costPrice = it.costPrice;
+    let taxAmount = it.taxAmount || 0;
+    let taxRate = it.taxRate || 0;
+
+    if (hasLineLevelTaxes) {
+      // Keep exact line-level GST inclusive cost calculated in finalizeItemFromFields
+      costPrice = it.costPrice;
+    } else if (itemsAlreadyIncludeTax && summary.subtotal > 0) {
+      const ratio = summary.totalTax / summary.subtotal;
+      const preTax = Math.round((it.baseCostPrice / (1 + ratio)) * 100) / 100;
+      costPrice = it.baseCostPrice;
+      baseCostPrice = preTax;
+      taxAmount = Math.round((costPrice - preTax) * 100) / 100;
+      taxRate = Math.round(ratio * 1000) / 10;
+    } else if (effectiveTaxToAllocate > 0 && totalItemsBaseAmount > 0) {
+      const itemBaseTotal = it.quantity * it.baseCostPrice;
+      const allocatedTax = (itemBaseTotal / totalItemsBaseAmount) * effectiveTaxToAllocate;
+      const taxPerUnit = Math.round((allocatedTax / it.quantity) * 100) / 100;
+      const inclusiveCost = Math.round((it.baseCostPrice + taxPerUnit) * 100) / 100;
+      costPrice = inclusiveCost;
+      taxAmount = taxPerUnit;
+      taxRate =
+        it.baseCostPrice > 0 ? Math.round((taxPerUnit / it.baseCostPrice) * 1000) / 10 : 0;
+    }
+
+    const out: ExtractedInvoiceItem = {
+      name: it.name,
+      sku: it.sku,
+      quantity: it.quantity,
+      unit: it.unit,
+      baseCostPrice,
+      costPrice,
+      taxAmount,
+      taxRate,
+      suggestedSellingPrice: Math.max(
+        Math.round(costPrice * 1.25),
+        Math.round(costPrice + 1)
+      ),
+      hsn: it.hsn,
+    };
+    if (isAmbiguous) {
+      out.requiresReview = true;
+      out.reviewReason = ambiguityReason;
+    }
+    return out;
+  });
+
+  return {
+    invoiceNumber: invoiceNumber || `INV-${Date.now().toString().slice(-6)}`,
+    supplierName: supplierName || "Supplier Invoice",
+    date: date || new Date().toISOString().split("T")[0],
+    items: finalItems,
+    summary,
+  };
+}

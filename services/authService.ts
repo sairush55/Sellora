@@ -177,13 +177,12 @@ export const authService = {
             this.saveLocalAccounts(accounts);
           }
 
-          // If email confirmation is required by Supabase, do not pretend session is signed in
+          // If email confirmation is required by Supabase, return info instead of error
           if (!hasActiveSession) {
             return {
               user: null,
-              error: new Error(
-                "Account created in Supabase! Please check your email inbox to confirm your address before signing in."
-              ),
+              error: null,
+              info: "Account created in Supabase! Please check your email inbox to confirm your address before signing in.",
             };
           }
 
@@ -195,7 +194,7 @@ export const authService = {
             createdAt: data.user.created_at,
           };
           this.setLocalSession(user);
-          shopService.switchActiveTenant(newShop.id);
+          shopService.switchActiveTenant(newShop.id, true);
           return { user, error: null };
         }
       } catch (err: unknown) {
@@ -346,7 +345,7 @@ export const authService = {
             ownerName,
             email: data.user.email || cleanEmail,
           });
-          shopService.switchActiveTenant(assignedShopId);
+          shopService.switchActiveTenant(assignedShopId, true);
 
           const user: User = {
             id: data.user.id,
@@ -468,40 +467,80 @@ export const authService = {
     };
   },
 
+  async updateSupabasePassword(newPassword: string): Promise<{ success: boolean; message: string }> {
+    const cleanNew = (newPassword || "").trim();
+    if (cleanNew.length < 6) {
+      return { success: false, message: "New password must be at least 6 characters." };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return { success: false, message: "Supabase Cloud Auth is not configured." };
+    }
+    try {
+      const { error } = await supabase.auth.updateUser({ password: cleanNew });
+      if (error) {
+        return { success: false, message: error.message };
+      }
+      return {
+        success: true,
+        message: "Password updated in Supabase! You can sign in with your new password now.",
+      };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : "Could not update password.",
+      };
+    }
+  },
+
   async restoreSession(): Promise<User | null> {
     const localUser = this.getCurrentUser();
-    if (localUser) return localUser;
 
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data } = await supabase.auth.getSession();
-        const sbUser = data.session?.user;
-        if (sbUser) {
-          const ownerName =
-            sbUser.user_metadata?.full_name || (sbUser.email || "merchant").split("@")[0];
-          const assignedShopId =
-            sbUser.user_metadata?.shop_id || `shop-sb-${sbUser.id.slice(0, 12)}`;
+    if (!isSupabaseConfigured || !supabase) {
+      return localUser;
+    }
 
-          shopService.ensureTenantProfile({
-            id: assignedShopId,
-            name: sbUser.user_metadata?.shop_name,
-            ownerName,
-            email: sbUser.email || "",
-          });
-          shopService.switchActiveTenant(assignedShopId);
+    // Keep dedicated demo sessions instant even when Supabase is active
+    if (localUser?.shopId && isDemoShop(localUser.shopId)) {
+      return localUser;
+    }
 
-          const user: User = {
-            id: sbUser.id,
-            email: sbUser.email || "",
-            name: ownerName,
-            shopId: assignedShopId,
-            createdAt: sbUser.created_at,
-          };
-          this.setLocalSession(user);
-          return user;
-        }
-      } catch {
-        // Ignore network errors on passive session restore
+    try {
+      const { data } = await supabase.auth.getSession();
+      const sbUser = data.session?.user;
+      if (sbUser) {
+        const ownerName =
+          sbUser.user_metadata?.full_name || (sbUser.email || "merchant").split("@")[0];
+        const assignedShopId =
+          sbUser.user_metadata?.shop_id || `shop-sb-${sbUser.id.slice(0, 12)}`;
+
+        shopService.ensureTenantProfile({
+          id: assignedShopId,
+          name: sbUser.user_metadata?.shop_name,
+          ownerName,
+          email: sbUser.email || "",
+        });
+        shopService.switchActiveTenant(assignedShopId, true);
+
+        const user: User = {
+          id: sbUser.id,
+          email: sbUser.email || "",
+          name: ownerName,
+          shopId: assignedShopId,
+          createdAt: sbUser.created_at,
+        };
+        this.setLocalSession(user);
+        return user;
+      }
+    } catch {
+      // Fallback to verified local session only if Supabase is temporarily unreachable
+      return localUser;
+    }
+
+    // Preserve explicit offline/local registered accounts when Supabase has no active session
+    if (localUser?.email) {
+      const accounts = this.getLocalAccounts();
+      if (findLocalAccountByEmail(accounts, localUser.email.toLowerCase())) {
+        return localUser;
       }
     }
     return null;

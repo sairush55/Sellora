@@ -23,11 +23,13 @@ function SignupForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoMessage(null);
     if (!name.trim() || !email.trim() || !password.trim()) {
       setError("Please fill in all fields.");
       return;
@@ -43,6 +45,8 @@ function SignupForm() {
 
     if (result.success) {
       router.push("/onboarding");
+    } else if (result.info) {
+      setInfoMessage(result.info);
     } else {
       setError(result.error || "Failed to create account.");
     }
@@ -95,6 +99,19 @@ function SignupForm() {
       {error && (
         <div role="alert" className="mb-3.5 p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium leading-relaxed">
           {error}
+        </div>
+      )}
+
+      {infoMessage && (
+        <div role="status" className="mb-3.5 p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs text-[#1D4ED8] font-medium leading-relaxed space-y-2">
+          <p>{infoMessage}</p>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1 font-bold text-[#1D4ED8] underline underline-offset-2"
+          >
+            <span>Go to Sign In</span>
+            <ArrowRight strokeWidth={1.5} className="w-3.5 h-3.5" />
+          </Link>
         </div>
       )}
 

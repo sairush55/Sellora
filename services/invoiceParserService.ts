@@ -175,13 +175,30 @@ export const invoiceParserService = {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch("/api/extract-invoice-pdf", {
-      method: "POST",
-      body: formData,
-    });
+    try {
+      const res = await fetch("/api/extract-invoice-pdf", {
+        method: "POST",
+        body: formData,
+      });
 
-    const data = await res.json();
-    return data;
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        return {
+          success: false,
+          items: [],
+          error: `Server returned an unexpected response (${res.status}). Try a smaller PDF or use Paste Bill Text.`,
+        };
+      }
+
+      const data = await res.json();
+      return data;
+    } catch (err: unknown) {
+      return {
+        success: false,
+        items: [],
+        error: err instanceof Error ? err.message : "Network error while uploading PDF.",
+      };
+    }
   },
 
   // Parse raw invoice text or pasted table directly
@@ -218,16 +235,33 @@ export const invoiceParserService = {
     rawTextPreview?: string;
     error?: string;
   }> {
-    const res = await fetch("/api/extract-invoice-pdf", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ text }),
-    });
+    try {
+      const res = await fetch("/api/extract-invoice-pdf", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text }),
+      });
 
-    const data = await res.json();
-    return data;
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        return {
+          success: false,
+          items: [],
+          error: `Server returned an unexpected response (${res.status}).`,
+        };
+      }
+
+      const data = await res.json();
+      return data;
+    } catch (err: unknown) {
+      return {
+        success: false,
+        items: [],
+        error: err instanceof Error ? err.message : "Network error while parsing text.",
+      };
+    }
   },
 
   // Provide a realistic sample invoice generator for instant testing

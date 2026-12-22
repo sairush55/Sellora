@@ -183,6 +183,7 @@ export function InvoiceUploadModal({
       setInvoiceNumber(sample.invoiceNumber);
       setSupplierName(sample.supplierName);
       setInvoiceDate(sample.date);
+      setInvoiceSummary(null);
 
       const matched = invoiceParserService.matchInvoiceItems(shopId, sample.items);
       setItems(matched);
@@ -375,6 +376,7 @@ export function InvoiceUploadModal({
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
+                    e.target.value = "";
                     if (f) processFile(f);
                   }}
                 />
@@ -791,7 +793,11 @@ export function InvoiceUploadModal({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setStep("upload")}
+                  onClick={() => {
+                    setErrorMessage(null);
+                    setRawTextPreview(null);
+                    setStep("upload");
+                  }}
                   className="text-xs font-semibold"
                 >
                   Upload Another
