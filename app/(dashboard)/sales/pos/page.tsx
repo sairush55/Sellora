@@ -879,16 +879,34 @@ export default function POSBillingPage() {
                   </div>
 
                   {applyGst && (
-                    <div className="space-y-1.5 pt-1 pl-6">
+                    <div className="space-y-2 pt-1 pl-6">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[2.5, 5, 9].map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            onClick={() => setTaxPercent(rate)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              taxPercent === rate
+                                ? "bg-[#2563EB] text-white border-[#2563EB]"
+                                : "bg-white text-[#475569] border-[#E2E8F0] hover:border-[#2563EB] hover:text-[#2563EB]"
+                            }`}
+                          >
+                            {rate}% GST
+                          </button>
+                        ))}
+                      </div>
                       <div className="flex items-center gap-2">
                         <div className="flex-1">
                           <label className="block text-[11px] text-[#475569] mb-0.5">{t.pos.gstRate}</label>
                           <select
                             value={taxPercent}
-                            onChange={(e) => setTaxPercent(parseInt(e.target.value) || 0)}
+                            onChange={(e) => setTaxPercent(parseFloat(e.target.value) || 0)}
                             className="w-full h-8 px-2 text-xs rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
                           >
+                            <option value={2.5}>2.5% GST</option>
                             <option value={5}>5% GST</option>
+                            <option value={9}>9% GST</option>
                             <option value={12}>12% GST</option>
                             <option value={18}>18% GST</option>
                             <option value={28}>28% GST</option>
@@ -908,7 +926,7 @@ export default function POSBillingPage() {
                       </div>
                       <div className="text-[11px] text-[#475569] tabular-nums">
                         {taxType === "cgst_sgst"
-                          ? `CGST ${taxPercent / 2}% (${formatINR(tax / 2)}) + SGST ${taxPercent / 2}% (${formatINR(tax / 2)})`
+                          ? `CGST ${Number((taxPercent / 2).toFixed(2))}% (${formatINR(tax / 2)}) + SGST ${Number((taxPercent / 2).toFixed(2))}% (${formatINR(tax / 2)})`
                           : `IGST ${taxPercent}% (${formatINR(tax)})`}
                       </div>
                     </div>

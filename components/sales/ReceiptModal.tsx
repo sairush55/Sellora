@@ -65,13 +65,13 @@ export function buildWhatsAppBillMessage(sale: Sale, shop: Partial<ShopProfile>)
   }
   if (sale.tax > 0) {
     if (sale.taxType === "cgst_sgst") {
-      const halfRate = ((sale.taxRate || 5) / 2).toFixed(1);
+      const halfRate = Number(((sale.taxRate || 5) / 2).toFixed(2));
       const cgst = sale.cgst ?? sale.tax / 2;
       const sgst = sale.sgst ?? sale.tax - cgst;
       lines.push(`CGST @ ${halfRate}%: ₹${cgst.toFixed(2)}`);
       lines.push(`SGST @ ${halfRate}%: ₹${sgst.toFixed(2)}`);
     } else if (sale.taxType === "igst") {
-      lines.push(`IGST @ ${(sale.taxRate || 5).toFixed(1)}%: ₹${sale.tax.toFixed(2)}`);
+      lines.push(`IGST @ ${Number((sale.taxRate || 5).toFixed(2))}%: ₹${sale.tax.toFixed(2)}`);
     } else {
       lines.push(`GST: ₹${sale.tax.toFixed(2)}`);
     }
@@ -153,11 +153,11 @@ export function ReceiptModal({
       ...(sale.tax > 0
         ? sale.taxType === "cgst_sgst"
           ? [
-              `CGST @ ${((sale.taxRate || 5) / 2).toFixed(1)}%:                      +₹${(sale.cgst ?? sale.tax / 2).toFixed(2)}`,
-              `SGST @ ${((sale.taxRate || 5) / 2).toFixed(1)}%:                      +₹${(sale.sgst ?? sale.tax - (sale.cgst ?? sale.tax / 2)).toFixed(2)}`,
+              `CGST @ ${Number(((sale.taxRate || 5) / 2).toFixed(2))}%:                      +₹${(sale.cgst ?? sale.tax / 2).toFixed(2)}`,
+              `SGST @ ${Number(((sale.taxRate || 5) / 2).toFixed(2))}%:                      +₹${(sale.sgst ?? sale.tax - (sale.cgst ?? sale.tax / 2)).toFixed(2)}`,
             ]
           : sale.taxType === "igst"
-          ? [`IGST @ ${(sale.taxRate || 5).toFixed(1)}%:                      +₹${sale.tax.toFixed(2)}`]
+          ? [`IGST @ ${Number((sale.taxRate || 5).toFixed(2))}%:                      +₹${sale.tax.toFixed(2)}`]
           : [`Tax (GST):                             +₹${sale.tax.toFixed(2)}`]
         : []),
       "--------------------------------------------------",
@@ -303,17 +303,17 @@ export function ReceiptModal({
                 {sale.taxType === "cgst_sgst" ? (
                   <>
                     <div className="flex justify-between text-[#475569]">
-                      <span>CGST @ {((sale.taxRate || 5) / 2).toFixed(1)}%:</span>
+                      <span>CGST @ {Number(((sale.taxRate || 5) / 2).toFixed(2))}%:</span>
                       <span className="font-medium text-[#0F172A]">+{formatINR(sale.cgst ?? sale.tax / 2)}</span>
                     </div>
                     <div className="flex justify-between text-[#475569]">
-                      <span>SGST @ {((sale.taxRate || 5) / 2).toFixed(1)}%:</span>
+                      <span>SGST @ {Number(((sale.taxRate || 5) / 2).toFixed(2))}%:</span>
                       <span className="font-medium text-[#0F172A]">+{formatINR(sale.sgst ?? sale.tax - (sale.cgst ?? sale.tax / 2))}</span>
                     </div>
                   </>
                 ) : sale.taxType === "igst" ? (
                   <div className="flex justify-between text-[#475569]">
-                    <span>IGST @ {(sale.taxRate || 5).toFixed(1)}%:</span>
+                    <span>IGST @ {Number((sale.taxRate || 5).toFixed(2))}%:</span>
                     <span className="font-medium text-[#0F172A]">+{formatINR(sale.tax)}</span>
                   </div>
                 ) : (

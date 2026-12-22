@@ -25,6 +25,10 @@ export interface MatchedInvoiceItem {
   selected: boolean;
   requiresReview?: boolean;
   reviewReason?: string;
+  extractedBaseCostPrice?: number;
+  extractedCostPrice?: number;
+  extractedTaxAmount?: number;
+  extractedTaxRate?: number;
 }
 
 export interface InvoiceImportResult {
@@ -63,6 +67,7 @@ export const invoiceParserService = {
     const existingProducts = productService.getProducts(shopId);
     const categories = categoryService.getCategories(shopId);
     const defaultCategoryId = categories.length > 0 ? categories[0].id : "cat-default-1";
+    const usedSkus = new Set(existingProducts.map((p) => p.sku.toUpperCase()));
 
     return extractedItems.map((item, index) => {
       const normName = this.normalizeText(item.name);
@@ -79,6 +84,8 @@ export const invoiceParserService = {
       if (matched) {
         const invoicedQty = Number(item.quantity) || 1;
         const currentStock = Number(matched.currentStock) || 0;
+        const resolvedCost = item.costPrice > 0 ? item.costPrice : matched.costPrice;
+        const resolvedBaseCost = item.baseCostPrice ?? resolvedCost;
         return {
           id: `item-${index}-${Date.now()}`,
           action: "UPDATE_STOCK",
@@ -91,8 +98,8 @@ export const invoiceParserService = {
           quantity: invoicedQty,
           currentStock,
           newStock: currentStock + invoicedQty,
-          baseCostPrice: item.baseCostPrice ?? matched.costPrice,
-          costPrice: item.costPrice > 0 ? item.costPrice : matched.costPrice,
+          baseCostPrice: resolvedBaseCost,
+          costPrice: resolvedCost,
           taxAmount: item.taxAmount,
           taxRate: item.taxRate,
           sellingPrice: matched.sellingPrice,
@@ -100,20 +107,29 @@ export const invoiceParserService = {
           selected: true,
           requiresReview: item.requiresReview,
           reviewReason: item.reviewReason,
+          extractedBaseCostPrice: resolvedBaseCost,
+          extractedCostPrice: resolvedCost,
+          extractedTaxAmount: item.taxAmount ?? 0,
+          extractedTaxRate: item.taxRate ?? 0,
         };
       }
 
       // 2. New product (needs review)
       const cost = Number(item.costPrice) || 0;
+      const baseCost = item.baseCostPrice ?? cost;
       const suggestedSelling =
         Number(item.suggestedSellingPrice) || (cost > 0 ? Math.round(cost * 1.25) : 0);
       const invoicedQty = Number(item.quantity) || 1;
 
-      // Ensure unique SKU
-      let assignedSku = item.sku?.toUpperCase() || `SKU-${Math.floor(1000 + Math.random() * 9000)}`;
-      if (existingProducts.some((p) => p.sku.toUpperCase() === assignedSku)) {
-        assignedSku = `${assignedSku}-${index + 1}`;
+      // Ensure unique SKU across both existing catalog and sibling invoice rows
+      const baseSku = item.sku?.toUpperCase() || `SKU-${Math.floor(1000 + Math.random() * 9000)}`;
+      let assignedSku = baseSku;
+      let suffix = 2;
+      while (usedSkus.has(assignedSku)) {
+        assignedSku = `${baseSku}-${suffix}`;
+        suffix++;
       }
+      usedSkus.add(assignedSku);
 
       return {
         id: `item-${index}-${Date.now()}`,
@@ -125,7 +141,7 @@ export const invoiceParserService = {
         quantity: invoicedQty,
         currentStock: 0,
         newStock: invoicedQty,
-        baseCostPrice: item.baseCostPrice || cost,
+        baseCostPrice: baseCost,
         costPrice: cost,
         taxAmount: item.taxAmount,
         taxRate: item.taxRate,
@@ -134,6 +150,10 @@ export const invoiceParserService = {
         selected: true,
         requiresReview: item.requiresReview,
         reviewReason: item.reviewReason,
+        extractedBaseCostPrice: baseCost,
+        extractedCostPrice: cost,
+        extractedTaxAmount: item.taxAmount ?? 0,
+        extractedTaxRate: item.taxRate ?? 0,
       };
     });
   },

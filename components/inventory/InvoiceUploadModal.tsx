@@ -66,6 +66,7 @@ export function InvoiceUploadModal({
   } | null>(null);
   const [items, setItems] = useState<MatchedInvoiceItem[]>([]);
   const [filterMode, setFilterMode] = useState<"all" | "updates" | "new">("all");
+  const [gstRateOverride, setGstRateOverride] = useState<"auto" | number>("auto");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -82,6 +83,7 @@ export function InvoiceUploadModal({
     setInvoiceSummary(null);
     setInvoiceNumber("");
     setSupplierName("");
+    setGstRateOverride("auto");
   };
 
   const handleClose = () => {
@@ -127,6 +129,7 @@ export function InvoiceUploadModal({
 
       // Match against existing products
       const matched = invoiceParserService.matchInvoiceItems(shopId, res.items);
+      setGstRateOverride("auto");
       setItems(matched);
       setStep("review");
     } catch (err: any) {
@@ -164,6 +167,7 @@ export function InvoiceUploadModal({
       setInvoiceSummary(res.summary || null);
 
       const matched = invoiceParserService.matchInvoiceItems(shopId, res.items);
+      setGstRateOverride("auto");
       setItems(matched);
       setStep("review");
     } catch (err: any) {
@@ -186,6 +190,7 @@ export function InvoiceUploadModal({
       setInvoiceSummary(null);
 
       const matched = invoiceParserService.matchInvoiceItems(shopId, sample.items);
+      setGstRateOverride("auto");
       setItems(matched);
       setStep("review");
       setIsProcessing(false);
@@ -201,6 +206,53 @@ export function InvoiceUploadModal({
   };
 
   // Item update handlers in review table
+  const applyGstRateToItems = (option: "auto" | number) => {
+    setGstRateOverride(option);
+    setItems((prev) =>
+      prev.map((item) => {
+        if (option === "auto") {
+          const restoredCost = item.extractedCostPrice ?? item.costPrice;
+          const restoredBase = item.extractedBaseCostPrice ?? restoredCost;
+          const restoredTax = item.extractedTaxAmount ?? 0;
+          const restoredRate = item.extractedTaxRate ?? 0;
+          const nextSelling =
+            item.action === "CREATE_PRODUCT"
+              ? Math.max(Math.round(restoredCost * 1.25), Math.round(restoredCost + 1))
+              : item.sellingPrice;
+          return {
+            ...item,
+            baseCostPrice: restoredBase,
+            costPrice: restoredCost,
+            taxAmount: restoredTax,
+            taxRate: restoredRate,
+            sellingPrice: nextSelling,
+          };
+        }
+
+        const base =
+          item.extractedBaseCostPrice && item.extractedBaseCostPrice > 0
+            ? item.extractedBaseCostPrice
+            : item.baseCostPrice && item.baseCostPrice > 0
+            ? item.baseCostPrice
+            : item.costPrice;
+        const unitTax = Math.round(base * (option / 100) * 100) / 100;
+        const newCost = Math.round((base + unitTax) * 100) / 100;
+        const nextSelling =
+          item.action === "CREATE_PRODUCT"
+            ? Math.max(Math.round(newCost * 1.25), Math.round(newCost + 1))
+            : item.sellingPrice;
+        return {
+          ...item,
+          baseCostPrice: base,
+          costPrice: newCost,
+          taxAmount: unitTax,
+          taxRate: option,
+          sellingPrice: nextSelling,
+        };
+      })
+    );
+  };
+
   const updateItem = (id: string, updates: Partial<MatchedInvoiceItem>) => {
     setItems((prev) =>
       prev.map((item) => {
@@ -549,28 +601,105 @@ export function InvoiceUploadModal({
               </div>
             </div>
 
-            {/* Invoice GST Summary Strip */}
-            {invoiceSummary && invoiceSummary.totalTax > 0 && (
-              <div className="mx-4 mt-3 mb-1 px-3.5 py-2 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] bg-white border border-[#BFDBFE] px-2 py-0.5 rounded">
-                    GST Allocated
-                  </span>
-                  <span className="text-zinc-700 text-xs">
-                    Subtotal: <strong>{formatINR(invoiceSummary.subtotal)}</strong> • Invoice GST:{" "}
-                    <strong className="text-[#1D4ED8]">+{formatINR(invoiceSummary.totalTax)}</strong>
-                    {invoiceSummary.effectiveTaxRate ? ` (~${invoiceSummary.effectiveTaxRate}%)` : ""} • Grand Total:{" "}
-                    <strong className="text-[#0F172A]">{formatINR(invoiceSummary.grandTotal)}</strong>
-                  </span>
+            {/* Invoice GST Summary & Rate Options Strip */}
+            {(() => {
+              const hasDetectedSummaryTax = Boolean(
+                invoiceSummary && invoiceSummary.totalTax > 0
+              );
+              const liveSubtotal =
+                gstRateOverride === "auto" && invoiceSummary && invoiceSummary.subtotal > 0
+                  ? invoiceSummary.subtotal
+                  : Math.round(
+                      items.reduce(
+                        (sum, it) =>
+                          sum + (it.baseCostPrice ?? it.costPrice) * (Number(it.quantity) || 0),
+                        0
+                      ) * 100
+                    ) / 100;
+              const liveGstTotal =
+                gstRateOverride === "auto" && hasDetectedSummaryTax && invoiceSummary
+                  ? invoiceSummary.totalTax
+                  : Math.round(
+                      items.reduce(
+                        (sum, it) => sum + (it.taxAmount || 0) * (Number(it.quantity) || 0),
+                        0
+                      ) * 100
+                    ) / 100;
+              const liveGrandTotal =
+                gstRateOverride === "auto" &&
+                hasDetectedSummaryTax &&
+                invoiceSummary &&
+                invoiceSummary.grandTotal > 0
+                  ? invoiceSummary.grandTotal
+                  : Math.round((liveSubtotal + liveGstTotal) * 100) / 100;
+              const liveEffectiveRate =
+                gstRateOverride !== "auto"
+                  ? `${gstRateOverride}%`
+                  : invoiceSummary?.effectiveTaxRate
+                  ? `~${invoiceSummary.effectiveTaxRate}%`
+                  : liveSubtotal > 0 && liveGstTotal > 0
+                  ? `~${Math.round((liveGstTotal / liveSubtotal) * 1000) / 10}%`
+                  : "0%";
+
+              const invoiceOriginalRateLabel = invoiceSummary?.effectiveTaxRate
+                ? `~${invoiceSummary.effectiveTaxRate}%`
+                : "Auto";
+              const gstPresets: Array<{ label: string; value: "auto" | number }> = [
+                {
+                  label: hasDetectedSummaryTax
+                    ? `Invoice (${invoiceOriginalRateLabel})`
+                    : "No GST (0%)",
+                  value: "auto",
+                },
+                { label: "2.5%", value: 2.5 },
+                { label: "5%", value: 5 },
+                { label: "9%", value: 9 },
+                { label: "12%", value: 12 },
+                { label: "18%", value: 18 },
+                ...(hasDetectedSummaryTax ? [{ label: "0%", value: 0 as const }] : []),
+              ];
+
+              return (
+                <div className="mx-4 mt-3 mb-1 px-3.5 py-2.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] bg-white border border-[#BFDBFE] px-2 py-0.5 rounded">
+                      {liveGstTotal > 0 ? "GST Allocated" : "Cost Preview"}
+                    </span>
+                    <span className="text-zinc-700 text-xs tabular-nums">
+                      Subtotal: <strong>{formatINR(liveSubtotal)}</strong> • GST ({liveEffectiveRate}):{" "}
+                      <strong className="text-[#1D4ED8]">+{formatINR(liveGstTotal)}</strong> • Grand Total:{" "}
+                      <strong className="text-[#0F172A]">{formatINR(liveGrandTotal)}</strong>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-[11px] font-semibold text-[#1E3A8A] mr-1">
+                      Apply GST:
+                    </span>
+                    {gstPresets.map((opt) => {
+                      const isActive = gstRateOverride === opt.value;
+                      return (
+                        <button
+                          key={String(opt.value)}
+                          type="button"
+                          onClick={() => applyGstRateToItems(opt.value)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
+                            isActive
+                              ? "bg-[#2563EB] text-white border-[#2563EB] shadow-2xs"
+                              : "bg-white text-[#1E40AF] border-[#BFDBFE] hover:bg-blue-50"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <span className="text-[11px] font-medium text-[#1D4ED8]">
-                  ✓ Extracted Cost Prices below include applicable GST
-                </span>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Scrollable Table Area */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 min-h-0 overflow-auto p-4">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-zinc-50 border-b border-zinc-200 text-[10px] uppercase font-mono text-zinc-500 font-bold sticky top-0 z-10">
                   <tr>
@@ -806,6 +935,7 @@ export function InvoiceUploadModal({
                   onClick={() => {
                     setErrorMessage(null);
                     setRawTextPreview(null);
+                    setGstRateOverride("auto");
                     setStep("upload");
                   }}
                   className="text-xs font-semibold"
