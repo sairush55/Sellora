@@ -373,7 +373,7 @@ export default function ProductsPage() {
             {products.map((p) => {
               const marginPercent =
                 p.sellingPrice > 0
-                  ? Math.round(((p.sellingPrice - p.costPrice) / p.sellingPrice) * 100)
+                  ? Number((((p.sellingPrice - p.costPrice) / p.sellingPrice) * 100).toFixed(1))
                   : 0;
 
               const stockMax = Math.max(p.minStock * 2, p.currentStock, 1);

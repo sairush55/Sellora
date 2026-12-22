@@ -29,6 +29,7 @@ export interface MatchedInvoiceItem {
   extractedCostPrice?: number;
   extractedTaxAmount?: number;
   extractedTaxRate?: number;
+  extractedSellingPrice?: number;
 }
 
 export interface InvoiceImportResult {
@@ -111,6 +112,7 @@ export const invoiceParserService = {
           extractedCostPrice: resolvedCost,
           extractedTaxAmount: item.taxAmount ?? 0,
           extractedTaxRate: item.taxRate ?? 0,
+          extractedSellingPrice: matched.sellingPrice,
         };
       }
 

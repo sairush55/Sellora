@@ -61,15 +61,34 @@ interface InternalItem extends ExtractedInvoiceItem {
 export function normalizeUnit(unitStr: string): string {
   const u = (unitStr || "").toLowerCase().trim();
   if (!u) return "Units";
-  if (u.includes("box") || u.includes("ctn") || u.includes("carton")) return "Boxes";
-  if (u.includes("pc") || u.includes("nos") || u.includes("piece") || u.includes("unit") || u === "no") return "Pcs";
+  if (
+    u.includes("box") ||
+    u.includes("ctn") ||
+    u.includes("carton") ||
+    u.includes("case") ||
+    u.includes("crt") ||
+    u === "cs" ||
+    u === "cr"
+  )
+    return "Boxes";
+  if (u.includes("pc") || u.includes("nos") || u.includes("piece") || u.includes("unit") || u === "no")
+    return "Pcs";
   if (u.includes("kg") || u.includes("kilo") || u.includes("gm") || u.includes("gram")) return "Kg";
   if (u.includes("bag") || u.includes("sack")) return "Bags";
-  if (u.includes("pkt") || u.includes("pks") || u.includes("pk") || u.includes("pack") || u.includes("pac") || u.includes("pouch")) return "Pks";
-  if (u.includes("ltr") || u.includes("liter") || u.includes("litre") || u.includes("ml")) return "Litres";
+  if (
+    u.includes("pkt") ||
+    u.includes("pks") ||
+    u.includes("pk") ||
+    u.includes("pack") ||
+    u.includes("pac") ||
+    u.includes("pouch")
+  )
+    return "Pks";
+  if (u.includes("ltr") || u.includes("liter") || u.includes("litre") || u.includes("ml"))
+    return "Litres";
   if (u.includes("btl") || u.includes("bottle")) return "Bottles";
   if (u.includes("tin") || u.includes("can") || u.includes("jar")) return "Tins";
-  if (u.includes("doz") || u.includes("dozen")) return "Dozen";
+  if (u.includes("doz") || u.includes("dozen") || u === "dz") return "Dozen";
   return "Units";
 }
 
@@ -97,7 +116,9 @@ function parseQtyAndInlineUnit(raw: string): { qty: number; unit?: string } {
       unit: m[2] || undefined,
     };
   }
-  const mLoose = s.match(/(\d+(?:\.\d+)?)\s*(boxes|box|pcs|pc|nos|kg|kilo|bag|bags|pkt|pks|pk|pack|ltr|litre|btl|bottles|tin|can|doz|units?)/i);
+  const mLoose = s.match(
+    /(\d+(?:\.\d+)?)\s*(boxes|box|pcs|pc|nos|kg|kilo|bag|bags|pkt|pks|pk|pack|ltr|litre|btl|bottles|tin|can|doz|dz|crt|crtn|cartons?|cases?|cs|cr|units?)/i
+  );
   if (mLoose) {
     return { qty: parseNumeric(mLoose[1]), unit: mLoose[2] };
   }
@@ -171,7 +192,21 @@ export function reconstructFromPdfPages(pages: PdfTextSpan[][]): {
         }
 
         const gap = sp.x - prev.endX;
-        const colThreshold = Math.max(8, (sp.fontSize || 10) * 0.85);
+        const prevTrim = prev.text.trim();
+        const fs = sp.fontSize || 10;
+        const prevIsCurrencyPrefix = /^(?:₹|rs\.?|inr)$/i.test(prevTrim);
+        const prevEndsNumericToken = /(?:^|\s)(?:₹|rs\.?|inr)?[\d,\.%\/\-]*\d%?$/.test(prevTrim);
+        const nextIsPureNumericCol = /^(?:₹|rs\.?|inr)?\s*[\d,\.%\/\-]+$/i.test(text);
+        const nextIsLargeNumOrPrice =
+          /^(?:₹|rs\.?|inr)\s*\d/i.test(text) ||
+          /^\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?$/.test(text) ||
+          /^\d+\.\d{1,2}$/.test(text) ||
+          /^\d{4,8}$/.test(text);
+        const colThreshold = prevIsCurrencyPrefix
+          ? Math.max(12, fs * 1.2)
+          : (prevEndsNumericToken && nextIsPureNumericCol) || nextIsLargeNumOrPrice
+          ? Math.max(4.5, fs * 0.48)
+          : Math.max(7.5, fs * 0.8);
         if (gap > colThreshold) {
           cells.push({
             x: sp.x,
@@ -423,15 +458,11 @@ export function extractInvoiceFinancialSummary(
   };
 }
 
-function isSummaryStopLine(line: string): boolean {
+function isFinalFooterStopLine(line: string): boolean {
   const l = line.toLowerCase().trim();
   return (
-    /^sub[\s\-]*total\b/.test(l) ||
     /^grand\s*total\b/.test(l) ||
     /^invoice\s*total\b/.test(l) ||
-    /^total$/i.test(l) ||
-    /^total\s+\d/.test(l) ||
-    /^total\s*(?:amount|taxable|gst|tax|payable|value|invoice)/.test(l) ||
     /^hsn\s*\/?\s*sac\b/.test(l) ||
     /^hsn\s+summary\b/.test(l) ||
     /^tax\s+summary\b/.test(l) ||
@@ -442,6 +473,35 @@ function isSummaryStopLine(line: string): boolean {
     /^authorized\s+signatory\b/.test(l) ||
     /^declaration\s*:/.test(l)
   );
+}
+
+function isSummaryStopLine(line: string): boolean {
+  const l = line.toLowerCase().trim();
+  return (
+    /^sub[\s\-]*total\b/.test(l) ||
+    /^total$/i.test(l) ||
+    /^total\s*(?:amount|taxable|gst|tax|payable|value|invoice|rs|inr|₹|\(|:|qty)/i.test(l) ||
+    isFinalFooterStopLine(l)
+  );
+}
+
+function isTaxOrMetadataRowInTable(line: string): boolean {
+  const l = line.toLowerCase().trim();
+  if (l.length < 2) return true;
+  if (
+    /^(?:cgst|sgst|utgst|igst|round\s*off|gstin|pan\s*:|cin\s*:|ifsc|account\s*no|a\/c\s*no|e\.\s*&\s*o\.e)/i.test(
+      l
+    ) ||
+    /^(?:invoice\s*no|invoice\s*date|mobile\s*:|phone\s*:|email\s*:|gst\s*:)/i.test(l) ||
+    /\bgstin\b|\bpan\s*no\b|\bifsc\b/i.test(l) ||
+    l.includes("tax invoice") ||
+    l.includes("bill of supply") ||
+    l.includes("original for recipient") ||
+    l.includes("duplicate for transporter")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function isExcludedLine(line: string): boolean {
@@ -562,7 +622,7 @@ function classifyHeaderLabel(label: string): ColRole {
   if (/^(?:box(?:es)?|cartons?|ctns?|pieces?|pcs|pkts?|packets?|packs?|bags?|bottles?)$/.test(c))
     return "qtyFallback";
   if (/^(?:unit|uom|per|pkg|pack)$/.test(c)) return "unit";
-  if (/\b(?:mrp)\b/.test(c)) return "mrp";
+  if (/\bm\.?\s*r\.?\s*p\.?\b/.test(c)) return "mrp";
   if (
     /\b(?:gst|tax|igst|cgst|sgst|utgst)\s*%|\b(?:gst|tax)\s*rate\b|^gst$|^tax$/.test(c)
   )
@@ -645,7 +705,7 @@ function finalizeItemFromFields(input: {
   twoNumTotalAmbiguous?: boolean;
 }): InternalItem | null {
   let cleanName = input.rawName
-    .replace(/^[\d\.\-\)\#\s]+/, "")
+    .replace(/^(?:#\s*\d+\s*|\d{1,3}[\.\)]\s+)/, "")
     .replace(/[\s\t]+/g, " ")
     .trim();
 
@@ -794,9 +854,55 @@ function finalizeItemFromFields(input: {
 
 interface CoordHeaderCol {
   role: ColRole;
+  rawText: string;
   x: number;
   endX: number;
   centerX: number;
+}
+
+function assignCellToCoordColumn(
+  cell: PdfCell,
+  activeCols: CoordHeaderCol[],
+  nameCol: CoordHeaderCol | undefined,
+  afterNameX: number,
+  serialEndX: number
+): CoordHeaderCol {
+  const txt = cell.text.trim();
+  const isUnitWord = /^(?:boxes|box|pcs|pc|nos|kg|kilo|gm|gram|bag|bags|pkt|pks|pk|pack|pouch|ltr|liter|litre|btl|bottles?|tin|can|jar|doz|dozen|dz|crt|crtn|cartons?|cases?|cs|cr|units?)$/i.test(
+    txt
+  );
+  const isCurrencyOrNum = /^(?:₹|rs\.?|inr)?\s*[\d,\.%\/\-]+$/i.test(txt);
+
+  if (
+    nameCol &&
+    !isUnitWord &&
+    !isCurrencyOrNum &&
+    /[a-zA-Z]{2,}/.test(txt) &&
+    cell.x < afterNameX - 6 &&
+    cell.endX > serialEndX + 2
+  ) {
+    return nameCol;
+  }
+
+  let bestCol = activeCols[0];
+  let bestDist = Infinity;
+
+  for (const col of activeCols) {
+    const overlap = Math.min(cell.endX, col.endX) - Math.max(cell.x, col.x);
+    const dist =
+      overlap > 0
+        ? Math.abs(cell.centerX - col.centerX) * 0.35
+        : Math.min(
+            Math.abs(cell.centerX - col.centerX),
+            Math.abs(cell.x - col.x)
+          );
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestCol = col;
+    }
+  }
+
+  return bestCol;
 }
 
 /**
@@ -807,11 +913,114 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
   let activeCols: CoordHeaderCol[] = [];
   let headerFallbackUnit = "";
   let inTable = false;
+  let hasHitFinalFooter = false;
+  let inTaxSummaryTable = false;
+  let lastHeaderRowIdx = -1;
+  let lastHeaderY = 0;
+  let itemsInCurrentTable = 0;
   let pendingNameBuffer = "";
+  let prevPage = 0;
+
+  const computeColGeometry = () => {
+    const nameCol = activeCols.find((c) => c.role === "name");
+    const serialCol = activeCols.find((c) => c.role === "serial");
+    const afterNameCol = nameCol
+      ? activeCols.find((c) => c.centerX > nameCol.centerX && c.role !== "unknown")
+      : undefined;
+    const afterNameX = afterNameCol ? afterNameCol.x : Infinity;
+    const serialEndX = serialCol ? serialCol.endX : -Infinity;
+    return { nameCol, afterNameX, serialEndX };
+  };
+
+  const bucketRowCells = (row: PdfRow) => {
+    const { nameCol, afterNameX, serialEndX } = computeColGeometry();
+    const bucket = new Map<ColRole, string[]>();
+    let serialText = "";
+
+    const nameColIdx = activeCols.findIndex((c) => c.role === "name");
+    const numericColIdx = activeCols.findIndex(
+      (c) => c.role === "qty" || c.role === "rate" || c.role === "taxable" || c.role === "amount"
+    );
+    if (
+      row.cells.length === activeCols.length &&
+      nameColIdx !== -1 &&
+      /[a-zA-Z]/.test(row.cells[nameColIdx].text) &&
+      (numericColIdx === -1 || /\d/.test(row.cells[numericColIdx].text))
+    ) {
+      for (let cIdx = 0; cIdx < activeCols.length; cIdx++) {
+        const role = activeCols[cIdx].role;
+        const txt = row.cells[cIdx].text;
+        if (role === "serial") {
+          serialText += (serialText ? " " : "") + txt;
+        } else {
+          const list = bucket.get(role) || [];
+          list.push(txt);
+          bucket.set(role, list);
+        }
+      }
+      return { bucket, serialText };
+    }
+
+    for (const cell of row.cells) {
+      const bestCol = assignCellToCoordColumn(cell, activeCols, nameCol, afterNameX, serialEndX);
+      if (bestCol.role === "serial") {
+        serialText += (serialText ? " " : "") + cell.text;
+      } else {
+        const list = bucket.get(bestCol.role) || [];
+        list.push(cell.text);
+        bucket.set(bestCol.role, list);
+      }
+    }
+    return { bucket, serialText };
+  };
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const rowText = row.cells.map((c) => c.text).join(" ").trim();
+    const rowLower = rowText.toLowerCase();
+
+    if (/hsn\s*\/?\s*sac.*taxable.*(?:cgst|sgst|igst)/i.test(rowLower) && !/\b(?:qty|quantity|rate|price)\b/i.test(rowLower)) {
+      inTaxSummaryTable = true;
+      inTable = false;
+      pendingNameBuffer = "";
+      prevPage = row.page;
+      continue;
+    }
+
+    // Merge 2-line split header immediately below an active header before any data row is read
+    if (
+      inTable &&
+      itemsInCurrentTable === 0 &&
+      lastHeaderRowIdx !== -1 &&
+      i - lastHeaderRowIdx <= 2 &&
+      Math.abs(lastHeaderY - row.y) <= 26 &&
+      !/\d/.test(stripPercentagesForMoney(rowText))
+    ) {
+      for (const cell of row.cells) {
+        let targetCol = activeCols[0];
+        let minD = Infinity;
+        for (const col of activeCols) {
+          const ov = Math.min(cell.endX, col.endX) - Math.max(cell.x, col.x);
+          const d = ov > 0 ? Math.abs(cell.centerX - col.centerX) * 0.25 : Math.abs(cell.centerX - col.centerX);
+          if (d < minD) {
+            minD = d;
+            targetCol = col;
+          }
+        }
+        if (minD < 60) {
+          targetCol.rawText = `${targetCol.rawText} ${cell.text}`.trim();
+          targetCol.x = Math.min(targetCol.x, cell.x);
+          targetCol.endX = Math.max(targetCol.endX, cell.endX);
+          targetCol.centerX = (targetCol.x + targetCol.endX) / 2;
+          const reclassified = classifyHeaderLabel(targetCol.rawText);
+          if (reclassified !== "unknown" && reclassified !== "qtyFallback") {
+            targetCol.role = reclassified;
+          }
+        }
+      }
+      prevPage = row.page;
+      continue;
+    }
 
     if (isTableHeaderLine(rowText) && row.cells.length >= 2) {
       const hasPrimaryQty = row.cells.some((c) => classifyHeaderLabel(c.text) === "qty");
@@ -828,6 +1037,7 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
         }
         return {
           role,
+          rawText: c.text,
           x: c.x,
           endX: c.endX,
           centerX: c.centerX,
@@ -842,12 +1052,49 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
         activeCols = mappedCols.sort((a, b) => a.centerX - b.centerX);
         headerFallbackUnit = fallbackUnit;
         inTable = true;
+        inTaxSummaryTable = false;
+        hasHitFinalFooter = false;
+        lastHeaderRowIdx = i;
+        lastHeaderY = row.y;
+        itemsInCurrentTable = 0;
         pendingNameBuffer = "";
+        prevPage = row.page;
         continue;
       }
     }
 
+    // Resume on Page 2+ if items continue directly without repeating the table header
+    if (
+      !inTable &&
+      activeCols.length >= 3 &&
+      !hasHitFinalFooter &&
+      !inTaxSummaryTable &&
+      row.page > prevPage &&
+      !isSummaryStopLine(rowText) &&
+      !isExcludedLine(rowText)
+    ) {
+      const { bucket } = bucketRowCells(row);
+      const candName = (bucket.get("name") || []).join(" ").trim();
+      const candNums =
+        parseNumeric((bucket.get("qty") || []).join(" ")) > 0 ||
+        parseNumeric((bucket.get("rate") || []).join(" ")) > 0 ||
+        extractLastMoney(bucket.get("taxable") || []) > 0 ||
+        extractLastMoney(bucket.get("amount") || []) > 0;
+      if (candName && /[a-zA-Z]/.test(candName) && candNums) {
+        inTable = true;
+      }
+    }
+
+    prevPage = row.page;
+
     if (!inTable || activeCols.length === 0) continue;
+
+    if (isFinalFooterStopLine(rowText)) {
+      inTable = false;
+      hasHitFinalFooter = true;
+      pendingNameBuffer = "";
+      continue;
+    }
 
     if (isSummaryStopLine(rowText)) {
       inTable = false;
@@ -855,40 +1102,9 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
       continue;
     }
 
-    if (isExcludedLine(rowText)) continue;
+    if (isTaxOrMetadataRowInTable(rowText)) continue;
 
-    // Assign each cell in this row to its closest header column
-    const bucket = new Map<ColRole, string[]>();
-    let serialText = "";
-
-    for (const cell of row.cells) {
-      let bestCol = activeCols[0];
-      let bestDist = Infinity;
-
-      for (const col of activeCols) {
-        // Overlap distance (0 if horizontal projection overlaps the header column!)
-        const overlap = Math.min(cell.endX, col.endX) - Math.max(cell.x, col.x);
-        const dist =
-          overlap > 0
-            ? Math.abs(cell.centerX - col.centerX) * 0.35
-            : Math.min(
-                Math.abs(cell.centerX - col.centerX),
-                Math.abs(cell.x - col.x)
-              );
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestCol = col;
-        }
-      }
-
-      if (bestCol.role === "serial") {
-        serialText += (serialText ? " " : "") + cell.text;
-      } else {
-        const list = bucket.get(bestCol.role) || [];
-        list.push(cell.text);
-        bucket.set(bestCol.role, list);
-      }
-    }
+    const { bucket, serialText } = bucketRowCells(row);
 
     const nameCellText = (bucket.get("name") || []).join(" ").trim();
     if (
@@ -900,8 +1116,15 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
       pendingNameBuffer = "";
       continue;
     }
-    const hsnText = (bucket.get("hsn") || []).join("").trim();
-    const qtyRaw = (bucket.get("qty") || []).join(" ").trim();
+    let hsnText = (bucket.get("hsn") || []).join("").trim();
+    let qtyRaw = (bucket.get("qty") || []).join(" ").trim();
+    if (!hsnText && /^\d{4,8}\s+\d/.test(qtyRaw)) {
+      const splitHsn = qtyRaw.match(/^(\d{4,8})\s+(.+)$/);
+      if (splitHsn) {
+        hsnText = splitHsn[1];
+        qtyRaw = splitHsn[2].trim();
+      }
+    }
     const unitRaw = (bucket.get("unit") || []).join(" ").trim();
     const rateRaw = (bucket.get("rate") || []).join(" ").trim();
     const taxableCells = bucket.get("taxable") || [];
@@ -940,22 +1163,33 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
 
     const hasAnyNumbers = qtyNum > 0 || rateNum > 0 || amountNum > 0 || taxableNum > 0;
 
-    // Wrapped description support: text-only row under Name column (skip 2-line sub-header labels)
+    // Wrapped / vertically-centered description support
     if (nameCellText && !hasAnyNumbers && /[a-zA-Z]/.test(nameCellText)) {
       if (
-        items.length === 0 &&
-        /^(?:no\.?|name|goods|items?|description|billed|shipped|of\s+goods|per|disc\.?\s*%?|val(?:ue)?|amt|incl\.?\s*of\s*tax|rate)$/i.test(
+        itemsInCurrentTable === 0 &&
+        /^(?:no\.?|name|goods|items?|description|billed|shipped|of\s+goods|per|disc\.?\s*%?|val(?:ue)?|amt|incl\.?\s*of\s*tax|rate|sac|uom|taxable|cgst|sgst|igst|gst)$/i.test(
           nameCellText
         )
       ) {
         continue;
       }
+
       const nextRow = rows[i + 1];
-      const nextHasNumbers =
-        nextRow &&
-        nextRow.cells.some((c) => /\d/.test(c.text)) &&
-        !isSummaryStopLine(nextRow.cells.map((c) => c.text).join(" "));
-      if (serialText || (nextHasNumbers && items.length === 0)) {
+      let nextHasEmptyNameWithNums = false;
+      if (nextRow && !isSummaryStopLine(nextRow.cells.map((c) => c.text).join(" "))) {
+        const nextBuckets = bucketRowCells(nextRow);
+        const nextName = (nextBuckets.bucket.get("name") || []).join(" ").trim();
+        const nextNums =
+          parseNumeric((nextBuckets.bucket.get("qty") || []).join(" ")) > 0 ||
+          parseNumeric((nextBuckets.bucket.get("rate") || []).join(" ")) > 0 ||
+          extractLastMoney(nextBuckets.bucket.get("taxable") || []) > 0 ||
+          extractLastMoney(nextBuckets.bucket.get("amount") || []) > 0;
+        if (!nextName && nextNums) {
+          nextHasEmptyNameWithNums = true;
+        }
+      }
+
+      if (serialText || pendingNameBuffer || nextHasEmptyNameWithNums || items.length === 0) {
         pendingNameBuffer = `${pendingNameBuffer} ${nameCellText}`.trim();
       } else if (items.length > 0 && !serialText) {
         // Append continuation text to previous item's name
@@ -973,6 +1207,25 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
     pendingNameBuffer = "";
     if (!combinedName && serialText && /[a-zA-Z]/.test(serialText)) {
       combinedName = serialText;
+    }
+
+    // Look ahead 1 row if numbers sit above wrapped name line (bottom-aligned name)
+    if (!combinedName && i + 1 < rows.length) {
+      const lookRow = rows[i + 1];
+      const lookText = lookRow.cells.map((c) => c.text).join(" ").trim();
+      if (!isSummaryStopLine(lookText) && !isTaxOrMetadataRowInTable(lookText)) {
+        const lookBuckets = bucketRowCells(lookRow);
+        const lookName = (lookBuckets.bucket.get("name") || []).join(" ").trim();
+        const lookHasNums =
+          parseNumeric((lookBuckets.bucket.get("qty") || []).join(" ")) > 0 ||
+          parseNumeric((lookBuckets.bucket.get("rate") || []).join(" ")) > 0 ||
+          extractLastMoney(lookBuckets.bucket.get("taxable") || []) > 0 ||
+          extractLastMoney(lookBuckets.bucket.get("amount") || []) > 0;
+        if (lookName && !lookHasNums && /[a-zA-Z]/.test(lookName)) {
+          combinedName = lookName;
+          i++;
+        }
+      }
     }
 
     // Check if qty & rate were swapped or had explicit units/currency cues
@@ -1010,7 +1263,10 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
       lineAmount: amountNum,
     });
 
-    if (item) items.push(item);
+    if (item) {
+      items.push(item);
+      itemsInCurrentTable++;
+    }
   }
 
   return items;
@@ -1485,6 +1741,9 @@ function extractFromTextLines(rawText: string): InternalItem[] {
 
       if (tailTokens.length >= 2 && nameCutoff >= 1) {
         const rawNameTokens = rawTokens.slice(0, nameCutoff);
+        if (rawNameTokens.length >= 2 && /^\d{1,3}$/.test(rawNameTokens[0]) && /^(?:\d+[\t\s]{2,}|\d+\t)/.test(line)) {
+          rawNameTokens.shift();
+        }
         // Strip leading HSN from numeric tail if HSN was captured into tailTokens (4-8 integer at start of tail!)
         let extractedHsn: string | undefined;
         if (
@@ -1679,16 +1938,34 @@ export function parseInvoiceDocument(
     }
   }
 
-  // Prefer coordinate-aware table extraction when PDF rows exist, fall back to text parser
+  // Prefer coordinate-aware table extraction when PDF rows exist; cross-check with text parser if coordinate misses items
+  const summary = extractInvoiceFinancialSummary(rawText, pdfRows);
+
   let internalItems: InternalItem[] = [];
   if (pdfRows && pdfRows.length > 0) {
     internalItems = extractFromCoordinateRows(pdfRows);
   }
+  const textFallbackItems = extractFromTextLines(rawText);
   if (internalItems.length === 0) {
-    internalItems = extractFromTextLines(rawText);
+    internalItems = textFallbackItems;
+  } else if (
+    textFallbackItems.length > internalItems.length &&
+    summary.subtotal > 0
+  ) {
+    const coordSum = internalItems.reduce(
+      (s, it) => s + (it.lineSubtotal ?? it.quantity * it.baseCostPrice),
+      0
+    );
+    const textSum = textFallbackItems.reduce(
+      (s, it) => s + (it.lineSubtotal ?? it.quantity * it.baseCostPrice),
+      0
+    );
+    const coordDiff = Math.abs(coordSum - summary.subtotal);
+    const textDiff = Math.abs(textSum - summary.subtotal);
+    if (textDiff < coordDiff * 0.5 && coordDiff > Math.max(10, summary.subtotal * 0.1)) {
+      internalItems = textFallbackItems;
+    }
   }
-
-  const summary = extractInvoiceFinancialSummary(rawText, pdfRows);
 
   // If 2-number headerless lines parsed (Qty + Sub Total) instead of (Qty + Rate), recover per-box/piece rate cleanly via bill summary
   if (

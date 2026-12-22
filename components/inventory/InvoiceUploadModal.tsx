@@ -67,6 +67,8 @@ export function InvoiceUploadModal({
   const [items, setItems] = useState<MatchedInvoiceItem[]>([]);
   const [filterMode, setFilterMode] = useState<"all" | "updates" | "new">("all");
   const [gstRateOverride, setGstRateOverride] = useState<"auto" | number>("auto");
+  const [targetMarginPct, setTargetMarginPct] = useState<number>(20);
+  const [applyMarginToExisting, setApplyMarginToExisting] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -84,6 +86,8 @@ export function InvoiceUploadModal({
     setInvoiceNumber("");
     setSupplierName("");
     setGstRateOverride("auto");
+    setTargetMarginPct(20);
+    setApplyMarginToExisting(false);
   };
 
   const handleClose = () => {
@@ -205,6 +209,15 @@ export function InvoiceUploadModal({
     if (file) processFile(file);
   };
 
+  const calcSellingFromMargin = (cost: number, marginPct: number): number => {
+    if (cost <= 0) return 0;
+    const clamped = Math.max(0, Math.min(95, Number(marginPct) || 0));
+    const raw = cost / (1 - clamped / 100);
+    return raw < 20
+      ? Math.round(raw * 100) / 100
+      : Math.max(Math.round(raw), Math.round(cost + 1));
+  };
+
   // Item update handlers in review table
   const applyGstRateToItems = (option: "auto" | number) => {
     setGstRateOverride(option);
@@ -215,10 +228,10 @@ export function InvoiceUploadModal({
           const restoredBase = item.extractedBaseCostPrice ?? restoredCost;
           const restoredTax = item.extractedTaxAmount ?? 0;
           const restoredRate = item.extractedTaxRate ?? 0;
-          const nextSelling =
-            item.action === "CREATE_PRODUCT"
-              ? Math.max(Math.round(restoredCost * 1.25), Math.round(restoredCost + 1))
-              : item.sellingPrice;
+          const shouldReprice = item.action === "CREATE_PRODUCT" || applyMarginToExisting;
+          const nextSelling = shouldReprice
+            ? calcSellingFromMargin(restoredCost, targetMarginPct)
+            : item.sellingPrice;
           return {
             ...item,
             baseCostPrice: restoredBase,
@@ -237,10 +250,10 @@ export function InvoiceUploadModal({
             : item.costPrice;
         const unitTax = Math.round(base * (option / 100) * 100) / 100;
         const newCost = Math.round((base + unitTax) * 100) / 100;
-        const nextSelling =
-          item.action === "CREATE_PRODUCT"
-            ? Math.max(Math.round(newCost * 1.25), Math.round(newCost + 1))
-            : item.sellingPrice;
+        const shouldReprice = item.action === "CREATE_PRODUCT" || applyMarginToExisting;
+        const nextSelling = shouldReprice
+          ? calcSellingFromMargin(newCost, targetMarginPct)
+          : item.sellingPrice;
         return {
           ...item,
           baseCostPrice: base,
@@ -253,6 +266,37 @@ export function InvoiceUploadModal({
     );
   };
 
+  const applyMarginToItems = (
+    marginPct: number,
+    includeExisting: boolean = applyMarginToExisting
+  ) => {
+    const safeMargin = Math.max(0, Math.min(95, Number(marginPct) || 0));
+    setTargetMarginPct(safeMargin);
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.action !== "CREATE_PRODUCT") {
+          if (includeExisting) {
+            return {
+              ...item,
+              sellingPrice: calcSellingFromMargin(item.costPrice, safeMargin),
+            };
+          }
+          if (item.extractedSellingPrice !== undefined) {
+            return {
+              ...item,
+              sellingPrice: item.extractedSellingPrice,
+            };
+          }
+          return item;
+        }
+        return {
+          ...item,
+          sellingPrice: calcSellingFromMargin(item.costPrice, safeMargin),
+        };
+      })
+    );
+  };
+
   const updateItem = (id: string, updates: Partial<MatchedInvoiceItem>) => {
     setItems((prev) =>
       prev.map((item) => {
@@ -260,6 +304,13 @@ export function InvoiceUploadModal({
         const updated = { ...item, ...updates };
         if (updates.quantity !== undefined) {
           updated.newStock = updated.currentStock + (Number(updates.quantity) || 0);
+        }
+        if (
+          updates.costPrice !== undefined &&
+          updates.sellingPrice === undefined &&
+          (item.action === "CREATE_PRODUCT" || applyMarginToExisting)
+        ) {
+          updated.sellingPrice = calcSellingFromMargin(updated.costPrice, targetMarginPct);
         }
         return updated;
       })
@@ -660,39 +711,95 @@ export function InvoiceUploadModal({
               ];
 
               return (
-                <div className="mx-4 mt-3 mb-1 px-3.5 py-2.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] bg-white border border-[#BFDBFE] px-2 py-0.5 rounded">
-                      {liveGstTotal > 0 ? "GST Allocated" : "Cost Preview"}
-                    </span>
-                    <span className="text-zinc-700 text-xs tabular-nums">
-                      Subtotal: <strong>{formatINR(liveSubtotal)}</strong> • GST ({liveEffectiveRate}):{" "}
-                      <strong className="text-[#1D4ED8]">+{formatINR(liveGstTotal)}</strong> • Grand Total:{" "}
-                      <strong className="text-[#0F172A]">{formatINR(liveGrandTotal)}</strong>
-                    </span>
+                <div className="mx-4 mt-3 mb-1 px-3.5 py-2.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs space-y-2 shrink-0">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] bg-white border border-[#BFDBFE] px-2 py-0.5 rounded">
+                        {liveGstTotal > 0 ? "GST Allocated" : "Cost Preview"}
+                      </span>
+                      <span className="text-zinc-700 text-xs tabular-nums">
+                        Subtotal: <strong>{formatINR(liveSubtotal)}</strong> • GST ({liveEffectiveRate}):{" "}
+                        <strong className="text-[#1D4ED8]">+{formatINR(liveGstTotal)}</strong> • Grand Total:{" "}
+                        <strong className="text-[#0F172A]">{formatINR(liveGrandTotal)}</strong>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-[11px] font-semibold text-[#1E3A8A] mr-1">
+                        Apply GST:
+                      </span>
+                      {gstPresets.map((opt) => {
+                        const isActive = gstRateOverride === opt.value;
+                        return (
+                          <button
+                            key={String(opt.value)}
+                            type="button"
+                            onClick={() => applyGstRateToItems(opt.value)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
+                              isActive
+                                ? "bg-[#2563EB] text-white border-[#2563EB] shadow-2xs"
+                                : "bg-white text-[#1E40AF] border-[#BFDBFE] hover:bg-blue-50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1">
-                    <span className="text-[11px] font-semibold text-[#1E3A8A] mr-1">
-                      Apply GST:
-                    </span>
-                    {gstPresets.map((opt) => {
-                      const isActive = gstRateOverride === opt.value;
-                      return (
+                  {/* Usual / Target Margin Percentage Strip */}
+                  <div className="pt-2 border-t border-[#BFDBFE]/70 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-[11px] font-semibold text-[#1E3A8A] mr-1">
+                        Usual Margin %:
+                      </span>
+                      {[10, 15, 20, 25, 30].map((mPct) => (
                         <button
-                          key={String(opt.value)}
+                          key={mPct}
                           type="button"
-                          onClick={() => applyGstRateToItems(opt.value)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
-                            isActive
-                              ? "bg-[#2563EB] text-white border-[#2563EB] shadow-2xs"
-                              : "bg-white text-[#1E40AF] border-[#BFDBFE] hover:bg-blue-50"
+                          onClick={() => applyMarginToItems(mPct)}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer border ${
+                            targetMarginPct === mPct
+                              ? "bg-[#0F172A] text-white border-[#0F172A]"
+                              : "bg-white text-zinc-700 border-[#BFDBFE] hover:bg-zinc-50"
                           }`}
                         >
-                          {opt.label}
+                          {mPct}%
                         </button>
-                      );
-                    })}
+                      ))}
+                      <div className="inline-flex items-center gap-1 ml-1">
+                        <input
+                          type="number"
+                          min="0"
+                          max="95"
+                          step="0.5"
+                          value={targetMarginPct}
+                          onChange={(e) =>
+                            applyMarginToItems(
+                              Math.max(0, Math.min(95, parseFloat(e.target.value) || 0))
+                            )
+                          }
+                          aria-label="Custom margin percentage"
+                          className="w-14 h-6 px-1.5 text-right font-mono text-[11px] font-bold rounded border border-[#BFDBFE] bg-white text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#2563EB] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-[11px] font-mono text-[#1E3A8A]">%</span>
+                      </div>
+                    </div>
+
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={applyMarginToExisting}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setApplyMarginToExisting(checked);
+                          applyMarginToItems(targetMarginPct, checked);
+                        }}
+                        className="rounded border-[#BFDBFE] text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
+                      />
+                      <span>Also update existing SKU selling prices</span>
+                    </label>
                   </div>
                 </div>
               );
@@ -703,7 +810,7 @@ export function InvoiceUploadModal({
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-zinc-50 border-b border-zinc-200 text-[10px] uppercase font-mono text-zinc-500 font-bold sticky top-0 z-10">
                   <tr>
-                    <th className="py-2.5 px-3 w-10 text-center">
+                    <th className="py-2.5 px-2 w-9 text-center">
                       <input
                         type="checkbox"
                         checked={items.length > 0 && items.every((i) => i.selected)}
@@ -711,13 +818,13 @@ export function InvoiceUploadModal({
                         className="rounded border-zinc-300 text-[#2563EB] focus:ring-[#2563EB] cursor-pointer"
                       />
                     </th>
-                    <th className="py-2.5 px-3">Product Name & SKU</th>
-                    <th className="py-2.5 px-3">Action</th>
-                    <th className="py-2.5 px-3 text-center">Invoiced Qty</th>
-                    <th className="py-2.5 px-3 text-center">Stock Preview</th>
-                    <th className="py-2.5 px-3 text-right">Cost Price (incl. GST)</th>
-                    <th className="py-2.5 px-3 text-right">Selling Price</th>
-                    <th className="py-2.5 px-2 w-8 text-center"></th>
+                    <th className="py-2.5 px-2">Product Name & SKU</th>
+                    <th className="py-2.5 px-2">Action</th>
+                    <th className="py-2.5 px-2 text-center">Invoiced Qty</th>
+                    <th className="py-2.5 px-2 text-center">Stock Preview</th>
+                    <th className="py-2.5 px-2 text-right">Cost Price (incl. GST)</th>
+                    <th className="py-2.5 px-2 text-right">Selling Price</th>
+                    <th className="py-2.5 px-1.5 w-8 text-center"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
@@ -725,10 +832,15 @@ export function InvoiceUploadModal({
                     const isUpdate = item.action === "UPDATE_STOCK";
                     const marginPct =
                       item.sellingPrice > 0
-                        ? Math.round(
-                            ((item.sellingPrice - item.costPrice) / item.sellingPrice) * 100
+                        ? Number(
+                            (
+                              ((item.sellingPrice - item.costPrice) / item.sellingPrice) *
+                              100
+                            ).toFixed(1)
                           )
                         : 0;
+                    const profitPerUnit =
+                      Math.round((item.sellingPrice - item.costPrice) * 100) / 100;
 
                     return (
                       <tr
@@ -748,7 +860,7 @@ export function InvoiceUploadModal({
                         </td>
 
                         {/* Name & SKU */}
-                        <td className="py-3 px-3 min-w-[200px]">
+                        <td className="py-3 px-2 min-w-[165px]">
                           {isUpdate ? (
                             <div>
                               <div className="font-bold text-zinc-900">{item.name}</div>
@@ -780,7 +892,7 @@ export function InvoiceUploadModal({
                         </td>
 
                         {/* Action Badge */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-3 px-2 whitespace-nowrap">
                           {isUpdate ? (
                             <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -796,7 +908,7 @@ export function InvoiceUploadModal({
 
 
                         {/* Invoiced Quantity */}
-                        <td className="py-3 px-3 text-center">
+                        <td className="py-3 px-2 text-center">
                           <div className="flex flex-col items-center gap-0.5">
                             <input
                               type="number"
@@ -816,7 +928,7 @@ export function InvoiceUploadModal({
                         </td>
 
                         {/* Stock Preview */}
-                        <td className="py-3 px-3 text-center font-mono whitespace-nowrap">
+                        <td className="py-3 px-2 text-center font-mono whitespace-nowrap">
                           {isUpdate ? (
                             <div className="flex items-center justify-center gap-1 text-xs">
                               <span className="text-zinc-500 font-medium">{item.currentStock}</span>
@@ -835,7 +947,7 @@ export function InvoiceUploadModal({
                         </td>
 
                         {/* Cost Price (incl. GST) */}
-                        <td className="py-3 px-3 text-right">
+                        <td className="py-3 px-2 text-right">
                           <div className="flex flex-col items-end gap-0.5">
                             <div className="inline-flex items-center gap-0.5">
                               <span className="text-[11px] font-mono text-zinc-400">₹</span>
@@ -873,7 +985,7 @@ export function InvoiceUploadModal({
                         </td>
 
                         {/* Selling Price & Margin */}
-                        <td className="py-3 px-3 text-right">
+                        <td className="py-3 px-2 text-right">
                           <div className="flex flex-col items-end gap-0.5">
                             <div className="inline-flex items-center gap-0.5">
                               <span className="text-[11px] font-mono text-zinc-400">₹</span>
@@ -890,7 +1002,7 @@ export function InvoiceUploadModal({
                               />
                             </div>
                             <span
-                              className={`text-[10px] font-mono font-bold px-1 rounded ${
+                              className={`text-[10px] font-mono font-bold px-1 rounded tabular-nums ${
                                 marginPct >= 20
                                   ? "text-emerald-700 bg-emerald-50"
                                   : marginPct >= 0
@@ -898,7 +1010,8 @@ export function InvoiceUploadModal({
                                   : "text-red-700 bg-red-50"
                               }`}
                             >
-                              {marginPct >= 0 ? `+${marginPct}%` : `${marginPct}%`} margin
+                              {marginPct >= 0 ? `+${marginPct}%` : `${marginPct}%`} margin (
+                              {profitPerUnit >= 0 ? `+₹${profitPerUnit}` : `-₹${Math.abs(profitPerUnit)}`})
                             </span>
                           </div>
                         </td>
