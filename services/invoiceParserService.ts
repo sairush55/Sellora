@@ -91,7 +91,7 @@ export const invoiceParserService = {
           quantity: invoicedQty,
           currentStock,
           newStock: currentStock + invoicedQty,
-          baseCostPrice: item.baseCostPrice || matched.costPrice,
+          baseCostPrice: item.baseCostPrice ?? matched.costPrice,
           costPrice: item.costPrice > 0 ? item.costPrice : matched.costPrice,
           taxAmount: item.taxAmount,
           taxRate: item.taxRate,

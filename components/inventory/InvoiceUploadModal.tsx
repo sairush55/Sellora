@@ -668,17 +668,22 @@ export function InvoiceUploadModal({
 
                         {/* Invoiced Quantity */}
                         <td className="py-3 px-3 text-center">
-                          <input
-                            type="number"
-                            min="1"
-                            value={item.quantity}
-                            onChange={(e) =>
-                              updateItem(item.id, {
-                                quantity: Math.max(1, parseInt(e.target.value) || 1),
-                              })
-                            }
-                            className="w-16 h-7 px-1 text-center font-mono font-bold text-xs rounded border border-zinc-200 bg-white focus:outline-none focus:ring-1 focus:ring-zinc-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                          />
+                          <div className="flex flex-col items-center gap-0.5">
+                            <input
+                              type="number"
+                              min="1"
+                              value={item.quantity}
+                              onChange={(e) =>
+                                updateItem(item.id, {
+                                  quantity: Math.max(1, parseInt(e.target.value) || 1),
+                                })
+                              }
+                              className="w-16 h-7 px-1 text-center font-mono font-bold text-xs rounded border border-zinc-200 bg-white focus:outline-none focus:ring-1 focus:ring-zinc-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                            <span className="text-[9px] font-mono text-zinc-400 leading-none">
+                              {item.unit}
+                            </span>
+                          </div>
                         </td>
 
                         {/* Stock Preview */}
@@ -719,9 +724,14 @@ export function InvoiceUploadModal({
                             </div>
                             {item.taxAmount && item.taxAmount > 0 ? (
                               <span className="text-[9px] font-mono text-[#1D4ED8] leading-none">
-                                incl. ₹{item.taxAmount} GST
+                                incl. ₹{item.taxAmount} GST /{" "}
+                                {item.unit === "Boxes" ? "Box" : item.unit.replace(/s$/i, "")}
                               </span>
-                            ) : null}
+                            ) : (
+                              <span className="text-[9px] font-mono text-zinc-400 leading-none">
+                                per {item.unit === "Boxes" ? "Box" : item.unit.replace(/s$/i, "")}
+                              </span>
+                            )}
                             {item.requiresReview && (
                               <span
                                 title={item.reviewReason || "Ambiguous GST calculation, please verify"}

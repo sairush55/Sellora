@@ -52,6 +52,10 @@ interface InternalItem extends ExtractedInvoiceItem {
   lineTaxTotal?: number;
   lineGstPct?: number;
   lineAmount?: number;
+  lineTaxable?: number;
+  lineSubtotal?: number;
+  pendingLineGstPct?: number;
+  twoNumTotalAmbiguous?: boolean;
 }
 
 export function normalizeUnit(unitStr: string): string {
@@ -212,6 +216,48 @@ function extractMoneyNumbers(text: string): number[] {
   const matches = cleaned.match(/(?:₹|rs\.?|inr)?\s*(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?/gi);
   if (!matches) return [];
   return matches.map((m) => parseNumeric(m)).filter((n) => n >= 0);
+}
+
+function isStandardIndianGstSlab(pct: number): boolean {
+  if (pct <= 0) return false;
+  const slabs = [0.25, 3, 5, 12, 18, 28];
+  return slabs.some((s) => Math.abs(pct - s) <= 0.25);
+}
+
+function sumMoneyValues(values: string[]): number {
+  let sum = 0;
+  for (const v of values) {
+    const nums = extractMoneyNumbers(v);
+    for (const n of nums) {
+      if (n > 0) sum += n;
+    }
+  }
+  return Math.round(sum * 100) / 100;
+}
+
+function extractLastMoney(values: string[]): number {
+  for (let i = values.length - 1; i >= 0; i--) {
+    const nums = extractMoneyNumbers(values[i]);
+    if (nums.length > 0) return nums[nums.length - 1];
+  }
+  return 0;
+}
+
+function extractGstPctSum(values: string[]): number {
+  let sum = 0;
+  for (const v of values) {
+    const s = String(v || "").trim();
+    if (!s) continue;
+    const matches = s.match(/\d+(?:\.\d+)?/g);
+    if (!matches) continue;
+    for (const m of matches) {
+      const p = parseFloat(m);
+      if (Number.isFinite(p) && p > 0 && p <= 28) {
+        sum += p;
+      }
+    }
+  }
+  return sum > 0 && sum <= 28 ? Math.round(sum * 100) / 100 : 0;
 }
 
 /**
@@ -383,6 +429,8 @@ function isSummaryStopLine(line: string): boolean {
     /^sub[\s\-]*total\b/.test(l) ||
     /^grand\s*total\b/.test(l) ||
     /^invoice\s*total\b/.test(l) ||
+    /^total$/i.test(l) ||
+    /^total\s+\d/.test(l) ||
     /^total\s*(?:amount|taxable|gst|tax|payable|value|invoice)/.test(l) ||
     /^hsn\s*\/?\s*sac\b/.test(l) ||
     /^hsn\s+summary\b/.test(l) ||
@@ -465,20 +513,27 @@ function isExcludedLine(line: string): boolean {
 
 function isTableHeaderLine(line: string): boolean {
   const l = line.toLowerCase();
-  if (/hsn\s*\/?\s*sac.*taxable.*(?:cgst|sgst|igst)/i.test(l) && !/\b(?:qty|quantity|rate|price)\b/i.test(l)) {
+  // Real table headers do not contain line-item quantities, prices, or HSN digits (ignore % like "GST 18%")
+  const withoutPercentages = stripPercentagesForMoney(l);
+  if (/\d/.test(withoutPercentages)) {
+    return false;
+  }
+  const hasQty = /\b(?:qty|quantity|quantities|billed\s*qty|invoiced\s*qty|nos|count|boxes?|cartons?|ctns?|pieces?|pcs)\b/i.test(
+    l
+  );
+  const hasRate = /\b(?:rate|price|unit\s*price|unit\s*rate|cost|basic\s*rate|basic\s*price|mrp)\b/i.test(
+    l
+  );
+  if (/hsn\s*\/?\s*sac.*taxable.*(?:cgst|sgst|igst)/i.test(l) && !hasQty && !hasRate) {
     return false; // HSN tax summary table, NOT item table
   }
   const hasName = /\b(?:description|particulars|items?|products?|goods|desc|item\s*name|product\s*name|material)\b/i.test(
     l
   );
-  const hasQty = /\b(?:qty|quantity|quantities|billed\s*qty|invoiced\s*qty|nos|count)\b/i.test(l);
-  const hasRate = /\b(?:rate|price|unit\s*price|unit\s*rate|cost|basic\s*rate|basic\s*price|mrp)\b/i.test(
-    l
-  );
-  const hasAmount = /\b(?:amount|amt|total|value|taxable)\b/i.test(l);
+  const hasAmount = /\b(?:amount|amt|total|subtotal|sub[\s\-]*total|value|taxable)\b/i.test(l);
   const hasHsn = /\b(?:hsn|sac)\b/i.test(l);
 
-  return (hasName && (hasQty || hasRate || hasHsn || hasAmount)) || (hasQty && hasRate);
+  return (hasName && (hasQty || hasRate || hasHsn || hasAmount)) || (hasQty && (hasRate || hasAmount));
 }
 
 type ColRole =
@@ -486,6 +541,7 @@ type ColRole =
   | "name"
   | "hsn"
   | "qty"
+  | "qtyFallback"
   | "unit"
   | "mrp"
   | "rate"
@@ -503,17 +559,33 @@ function classifyHeaderLabel(label: string): ColRole {
     return "name";
   if (/^(?:hsn|sac|hsn\/sac|hsn\s*code|sku)$/.test(c) || /\b(?:hsn|sac)\b/.test(c)) return "hsn";
   if (/\b(?:qty|quantity|quantities|billed\s*qty|invoiced\s*qty|nos|count)\b/.test(c)) return "qty";
+  if (/^(?:box(?:es)?|cartons?|ctns?|pieces?|pcs|pkts?|packets?|packs?|bags?|bottles?)$/.test(c))
+    return "qtyFallback";
   if (/^(?:unit|uom|per|pkg|pack)$/.test(c)) return "unit";
   if (/\b(?:mrp)\b/.test(c)) return "mrp";
-  if (/\b(?:gst\s*%|tax\s*%|gst\s*rate|tax\s*rate|igst\s*%|cgst\s*%|sgst\s*%)\b/.test(c)) return "gstPct";
-  if (/\b(?:gst\s*amt|gst\s*amount|tax\s*amt|tax\s*amount|total\s*tax|igst\s*amt|cgst\s*amt|sgst\s*amt|cgst|sgst|igst)\b/.test(c))
+  if (
+    /\b(?:gst|tax|igst|cgst|sgst|utgst)\s*%|\b(?:gst|tax)\s*rate\b|^gst$|^tax$/.test(c)
+  )
+    return "gstPct";
+  if (
+    /\b(?:gst\s*amt|gst\s*amount|tax\s*amt|tax\s*amount|total\s*tax|igst\s*amt|cgst\s*amt|sgst\s*amt|utgst\s*amt)\b/.test(
+      c
+    ) ||
+    /^(?:cgst|sgst|utgst|igst)(?:\s*@?\s*\d+(?:\.\d+)?\s*%?)?$/.test(c) ||
+    /^(?:gst|tax)\s*@?\s*\d+(?:\.\d+)?\s*%$/.test(c)
+  )
     return "gstAmt";
-  if (/^gst$|^tax$/.test(c)) return "gstPct";
-  if (/\b(?:disc|discount)\b/.test(c)) return "disc";
-  if (/\b(?:taxable|taxable\s*val|taxable\s*amt|taxable\s*value)\b/.test(c)) return "taxable";
-  if (/\b(?:rate|price|unit\s*price|unit\s*rate|cost|basic\s*rate|basic\s*price|rate\/unit|price\/unit)\b/.test(c))
+  if (/\b(?:disc|discount|sch|scheme)\b/.test(c)) return "disc";
+  if (
+    !/\b(?:incl|inclusive)\b/i.test(c) &&
+    /\b(?:taxable(?:\s*(?:val(?:ue)?|amt|amount))?|assessable\s*(?:val(?:ue)?|amt|amount)|sub[\s\-]*total|subtotal|basic\s*(?:val(?:ue)?|amt|amount)|net\s*taxable)\b/.test(
+      c
+    )
+  )
+    return "taxable";
+  if (/\b(?:rate|price|unit\s*price|unit\s*rate|cost|basic\s*rate|basic\s*price|rate\/unit|price\/unit|net\s*rate)\b/.test(c))
     return "rate";
-  if (/\b(?:amount|amt|total|net\s*amount|net\s*amt|total\s*amt|total\s*amount|line\s*total|value|net\s*value)\b/.test(c))
+  if (/\b(?:amount|amt|total|net\s*(?:amount|amt|total|value)|total\s*(?:amt|amount|value)|line\s*total|item\s*total|gross\s*(?:amt|amount|value)|value)\b/.test(c))
     return "amount";
   return "unknown";
 }
@@ -570,6 +642,7 @@ function finalizeItemFromFields(input: {
   lineGstAmt?: number;
   lineTaxable?: number;
   lineAmount?: number;
+  twoNumTotalAmbiguous?: boolean;
 }): InternalItem | null {
   let cleanName = input.rawName
     .replace(/^[\d\.\-\)\#\s]+/, "")
@@ -583,6 +656,14 @@ function finalizeItemFromFields(input: {
     cleanName = cleanName.slice(0, trailingHsn.index).trim();
   }
 
+  if (
+    /^(?:sub[\s\-]*total|subtotal|grand\s*total|total|net\s*total|round\s*off|rounding|cgst|sgst|igst|utgst|gst|tax|discount|cess|freight|balance|opening|closing)$/i.test(
+      cleanName
+    )
+  ) {
+    return null;
+  }
+
   let qty = input.qty;
   let rate = input.rate;
   const lineTaxable = input.lineTaxable || 0;
@@ -590,41 +671,99 @@ function finalizeItemFromFields(input: {
   const lineGstAmt = input.lineGstAmt || 0;
   const lineGstPct = input.lineGstPct || 0;
 
-  // Derive missing qty or rate from line total if available
-  const preTaxTotal = lineTaxable > 0 ? lineTaxable : lineAmount > 0 && lineGstAmt > 0 ? Math.max(0, lineAmount - lineGstAmt) : lineAmount;
-  if (qty <= 0 && rate > 0 && preTaxTotal > 0) {
-    qty = Math.max(1, Math.round((preTaxTotal / rate) * 100) / 100);
-  } else if (rate <= 0 && qty > 0 && preTaxTotal > 0) {
-    rate = preTaxTotal / qty;
+  // Derive missing qty from line total if available
+  const refTotalForQty =
+    lineTaxable > 0
+      ? lineTaxable
+      : lineAmount > 0 && lineGstAmt > 0
+      ? Math.max(0, lineAmount - lineGstAmt)
+      : lineAmount;
+  if (qty <= 0 && rate > 0 && refTotalForQty > 0) {
+    qty = Math.max(1, Math.round((refTotalForQty / rate) * 100) / 100);
   }
 
-  if (cleanName.length < 2 || qty <= 0 || rate <= 0 || !/[a-zA-Z]/.test(cleanName)) {
+  const hasAnyValue = rate > 0 || lineTaxable > 0 || lineAmount > 0;
+  if (cleanName.length < 2 || qty <= 0 || !hasAnyValue || !/[a-zA-Z]/.test(cleanName)) {
     return null;
   }
 
-  // Compute line-level tax if clearly provided
+  // Always compute each box/piece pre-GST rate from the item's subtotal when present
+  let preTaxTotal = 0;
   let lineTaxTotal = 0;
-  if (lineGstAmt > 0) {
-    lineTaxTotal = lineGstAmt;
-  } else if (lineGstPct > 0 && lineAmount > 0) {
-    const baseProd = qty * rate;
-    const expectedWithGst = baseProd * (1 + lineGstPct / 100);
-    if (Math.abs(lineAmount - expectedWithGst) <= Math.max(3, lineAmount * 0.02)) {
-      lineTaxTotal = Math.round((lineAmount - baseProd) * 100) / 100;
-    } else if (Math.abs(lineAmount - baseProd) <= Math.max(3, lineAmount * 0.02)) {
-      // Rate & lineAmount already match pre-tax base OR incl-tax; let bill summary verify before adding!
-      lineTaxTotal = 0;
-    } else {
-      lineTaxTotal = Math.round(baseProd * (lineGstPct / 100) * 100) / 100;
+  let pendingLineGstPct = 0;
+
+  if (lineTaxable > 0) {
+    preTaxTotal = lineTaxable;
+    rate = preTaxTotal / qty;
+    if (lineGstAmt > 0) {
+      lineTaxTotal = lineGstAmt;
+    } else if (lineAmount > lineTaxable + 0.5) {
+      lineTaxTotal = Math.round((lineAmount - lineTaxable) * 100) / 100;
+    } else if (lineGstPct > 0) {
+      pendingLineGstPct = lineGstPct;
     }
-  } else if (lineTaxable > 0 && lineAmount > lineTaxable + 0.5) {
-    lineTaxTotal = Math.round((lineAmount - lineTaxable) * 100) / 100;
+  } else if (lineAmount > 0) {
+    if (lineGstAmt > 0) {
+      const afterTaxBase = lineAmount - lineGstAmt;
+      const pctIfIncluded = afterTaxBase > 0 ? (lineGstAmt / afterTaxBase) * 100 : 0;
+      const pctIfExcluded = lineAmount > 0 ? (lineGstAmt / lineAmount) * 100 : 0;
+      const rateMatchesIncluded =
+        rate > 0 &&
+        afterTaxBase > 0 &&
+        Math.abs(qty * rate - afterTaxBase) <= Math.max(2, afterTaxBase * 0.02);
+      const rateMatchesExcluded =
+        rate > 0 && Math.abs(qty * rate - lineAmount) <= Math.max(2, lineAmount * 0.02);
+      const lineExceedsRateProd =
+        rate > 0 && lineAmount > qty * rate + Math.min(1, lineGstAmt * 0.5);
+
+      if (
+        afterTaxBase > 0 &&
+        (rateMatchesIncluded ||
+          lineExceedsRateProd ||
+          (!rateMatchesExcluded &&
+            isStandardIndianGstSlab(pctIfIncluded) &&
+            !isStandardIndianGstSlab(pctIfExcluded)))
+      ) {
+        preTaxTotal = afterTaxBase;
+      } else {
+        preTaxTotal = lineAmount;
+      }
+      rate = preTaxTotal / qty;
+      lineTaxTotal = lineGstAmt;
+    } else if (lineGstPct > 0) {
+      const baseProd = rate > 0 ? qty * rate : 0;
+      const expectedWithGst = baseProd * (1 + lineGstPct / 100);
+      if (rate > 0 && Math.abs(lineAmount - expectedWithGst) <= Math.max(3, lineAmount * 0.02)) {
+        preTaxTotal = Math.round((lineAmount / (1 + lineGstPct / 100)) * 100) / 100;
+        lineTaxTotal = Math.round((lineAmount - preTaxTotal) * 100) / 100;
+        rate = preTaxTotal / qty;
+      } else {
+        preTaxTotal = lineAmount;
+        rate = preTaxTotal / qty;
+        pendingLineGstPct = lineGstPct;
+      }
+    } else {
+      preTaxTotal = lineAmount;
+      rate = preTaxTotal / qty;
+    }
+  } else {
+    preTaxTotal = qty * rate;
+    if (lineGstAmt > 0) {
+      lineTaxTotal = lineGstAmt;
+    } else if (lineGstPct > 0) {
+      lineTaxTotal = Math.round(preTaxTotal * (lineGstPct / 100) * 100) / 100;
+    }
   }
+
+  if (rate <= 0) return null;
 
   const baseRate = Math.round(rate * 100) / 100;
   const unit = normalizeUnit(input.unitStr || "Units");
   const perUnitTax = lineTaxTotal > 0 ? Math.round((lineTaxTotal / qty) * 100) / 100 : 0;
-  const inclusiveCost = Math.round((baseRate + perUnitTax) * 100) / 100;
+  const inclusiveCost =
+    lineTaxTotal > 0
+      ? Math.round(((preTaxTotal + lineTaxTotal) / qty) * 100) / 100
+      : baseRate;
 
   return {
     name: cleanName,
@@ -634,12 +773,22 @@ function finalizeItemFromFields(input: {
     baseCostPrice: baseRate,
     costPrice: inclusiveCost,
     taxAmount: perUnitTax,
-    taxRate: baseRate > 0 && perUnitTax > 0 ? Math.round((perUnitTax / baseRate) * 1000) / 10 : lineGstPct || 0,
-    suggestedSellingPrice: Math.max(Math.round(inclusiveCost * 1.25), Math.round(inclusiveCost + 1)),
+    taxRate:
+      baseRate > 0 && perUnitTax > 0
+        ? Math.round((perUnitTax / baseRate) * 1000) / 10
+        : lineGstPct || 0,
+    suggestedSellingPrice: Math.max(
+      Math.round(inclusiveCost * 1.25),
+      Math.round(inclusiveCost + 1)
+    ),
     hsn: hsnCode,
     lineTaxTotal,
     lineGstPct,
     lineAmount,
+    lineTaxable: lineTaxable > 0 ? lineTaxable : undefined,
+    lineSubtotal: Math.round(preTaxTotal * 10000) / 10000,
+    pendingLineGstPct: pendingLineGstPct > 0 ? pendingLineGstPct : undefined,
+    twoNumTotalAmbiguous: input.twoNumTotalAmbiguous,
   };
 }
 
@@ -656,6 +805,7 @@ interface CoordHeaderCol {
 function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
   const items: InternalItem[] = [];
   let activeCols: CoordHeaderCol[] = [];
+  let headerFallbackUnit = "";
   let inTable = false;
   let pendingNameBuffer = "";
 
@@ -664,19 +814,33 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
     const rowText = row.cells.map((c) => c.text).join(" ").trim();
 
     if (isTableHeaderLine(rowText) && row.cells.length >= 2) {
-      const mappedCols: CoordHeaderCol[] = row.cells.map((c) => ({
-        role: classifyHeaderLabel(c.text),
-        x: c.x,
-        endX: c.endX,
-        centerX: c.centerX,
-      }));
+      const hasPrimaryQty = row.cells.some((c) => classifyHeaderLabel(c.text) === "qty");
+      let fallbackUnit = "";
+      const mappedCols: CoordHeaderCol[] = row.cells.map((c) => {
+        let role = classifyHeaderLabel(c.text);
+        if (role === "qtyFallback") {
+          if (!hasPrimaryQty) {
+            role = "qty";
+            fallbackUnit = normalizeUnit(c.text);
+          } else {
+            role = "unknown";
+          }
+        }
+        return {
+          role,
+          x: c.x,
+          endX: c.endX,
+          centerX: c.centerX,
+        };
+      });
       const hasName = mappedCols.some((c) => c.role === "name");
       const hasNumericCol = mappedCols.some(
-        (c) => c.role === "qty" || c.role === "rate" || c.role === "amount"
+        (c) => c.role === "qty" || c.role === "rate" || c.role === "amount" || c.role === "taxable"
       );
 
       if (hasName && hasNumericCol) {
         activeCols = mappedCols.sort((a, b) => a.centerX - b.centerX);
+        headerFallbackUnit = fallbackUnit;
         inTable = true;
         pendingNameBuffer = "";
         continue;
@@ -727,23 +891,52 @@ function extractFromCoordinateRows(rows: PdfRow[]): InternalItem[] {
     }
 
     const nameCellText = (bucket.get("name") || []).join(" ").trim();
+    if (
+      /^(?:sub[\s\-]*total|subtotal|grand\s*total|total|net\s*total|invoice\s*total)$/i.test(
+        nameCellText
+      )
+    ) {
+      inTable = false;
+      pendingNameBuffer = "";
+      continue;
+    }
     const hsnText = (bucket.get("hsn") || []).join("").trim();
     const qtyRaw = (bucket.get("qty") || []).join(" ").trim();
     const unitRaw = (bucket.get("unit") || []).join(" ").trim();
     const rateRaw = (bucket.get("rate") || []).join(" ").trim();
-    const taxableRaw = (bucket.get("taxable") || []).join(" ").trim();
-    const gstPctRaw = (bucket.get("gstPct") || []).join(" ").trim();
-    const gstAmtRaw = (bucket.get("gstAmt") || []).join(" ").trim();
-    const amountRaw = (bucket.get("amount") || []).join(" ").trim();
+    const taxableCells = bucket.get("taxable") || [];
+    const gstPctCells = bucket.get("gstPct") || [];
+    const gstAmtCells = bucket.get("gstAmt") || [];
+    const amountCells = bucket.get("amount") || [];
 
     const parsedQty = parseQtyAndInlineUnit(qtyRaw);
     let qtyNum = parsedQty.qty;
-    let unitStr = unitRaw || parsedQty.unit || "";
+    let unitStr = unitRaw || parsedQty.unit || headerFallbackUnit || "";
     let rateNum = parseNumeric(rateRaw);
-    const taxableNum = parseNumeric(taxableRaw);
-    const amountNum = parseNumeric(amountRaw);
-    const gstPctNum = gstPctRaw.includes("%") || parseNumeric(gstPctRaw) <= 28 ? parseNumeric(gstPctRaw) : 0;
-    const gstAmtNum = parseNumeric(gstAmtRaw);
+    const taxableNum = extractLastMoney(taxableCells);
+    const amountNum = extractLastMoney(amountCells);
+
+    // Split % vs rupee amounts across gstPct / gstAmt columns (handles CGST + SGST columns cleanly)
+    const pctCandidates: string[] = [];
+    const amtCandidates: string[] = [];
+    for (const c of gstPctCells) {
+      const m = extractMoneyNumbers(c);
+      if (!c.includes("%") && m.length > 0 && m[m.length - 1] > 28) {
+        amtCandidates.push(c);
+      } else {
+        pctCandidates.push(c);
+      }
+    }
+    for (const c of gstAmtCells) {
+      const m = extractMoneyNumbers(c);
+      if (/%/.test(c) && m.length === 0) {
+        pctCandidates.push(c);
+      } else {
+        amtCandidates.push(c);
+      }
+    }
+    const gstPctNum = extractGstPctSum(pctCandidates);
+    const gstAmtNum = sumMoneyValues(amtCandidates);
 
     const hasAnyNumbers = qtyNum > 0 || rateNum > 0 || amountNum > 0 || taxableNum > 0;
 
@@ -853,9 +1046,11 @@ function extractFromTextLines(rawText: string): InternalItem[] {
     rateIdx: number;
     unitIdx: number;
     taxableIdx: number;
-    gstPctIdx: number;
-    gstAmtIdx: number;
+    gstPctIdxs: number[];
+    gstAmtIdxs: number[];
     amountIdx: number;
+    headerFallbackUnit: string;
+    hasNoRateOnlyTotal: boolean;
   }
 
   const mapHeader = (line: string, delim: string): HeaderColIdx => {
@@ -880,10 +1075,15 @@ function extractFromTextLines(rawText: string): InternalItem[] {
       rateIdx: -1,
       unitIdx: -1,
       taxableIdx: -1,
-      gstPctIdx: -1,
-      gstAmtIdx: -1,
+      gstPctIdxs: [],
+      gstAmtIdxs: [],
       amountIdx: -1,
+      headerFallbackUnit: "",
+      hasNoRateOnlyTotal: false,
     };
+
+    let fallbackQtyIdx = -1;
+    let fallbackQtyUnit = "";
 
     cleanCols.forEach((col, idx) => {
       const role = classifyHeaderLabel(col);
@@ -891,13 +1091,23 @@ function extractFromTextLines(rawText: string): InternalItem[] {
       else if (role === "name" && map.nameIdx === -1) map.nameIdx = idx;
       else if (role === "hsn" && map.hsnIdx === -1) map.hsnIdx = idx;
       else if (role === "qty" && map.qtyIdx === -1) map.qtyIdx = idx;
-      else if (role === "rate" && map.rateIdx === -1) map.rateIdx = idx;
+      else if (role === "qtyFallback" && fallbackQtyIdx === -1) {
+        fallbackQtyIdx = idx;
+        fallbackQtyUnit = normalizeUnit(col);
+      } else if (role === "rate" && map.rateIdx === -1) map.rateIdx = idx;
       else if (role === "unit" && map.unitIdx === -1) map.unitIdx = idx;
       else if (role === "taxable" && map.taxableIdx === -1) map.taxableIdx = idx;
-      else if (role === "gstPct" && map.gstPctIdx === -1) map.gstPctIdx = idx;
-      else if (role === "gstAmt" && map.gstAmtIdx === -1) map.gstAmtIdx = idx;
+      else if (role === "gstPct") map.gstPctIdxs.push(idx);
+      else if (role === "gstAmt") map.gstAmtIdxs.push(idx);
       else if (role === "amount" && map.amountIdx === -1) map.amountIdx = idx;
     });
+
+    if (map.qtyIdx === -1 && fallbackQtyIdx !== -1) {
+      map.qtyIdx = fallbackQtyIdx;
+      map.headerFallbackUnit = fallbackQtyUnit;
+    }
+    map.hasNoRateOnlyTotal =
+      map.rateIdx === -1 && (map.taxableIdx !== -1 || map.amountIdx !== -1);
     return map;
   };
 
@@ -905,6 +1115,8 @@ function extractFromTextLines(rawText: string): InternalItem[] {
   const hasExplicitHeader = lines.some((l) => isTableHeaderLine(l));
   let seenExplicitHeader = false;
   let stoppedAtSummary = false;
+  let headerHasNoRateOnlyTotal = false;
+  let headerUnitHint = "";
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -912,6 +1124,13 @@ function extractFromTextLines(rawText: string): InternalItem[] {
     if (isTableHeaderLine(line)) {
       seenExplicitHeader = true;
       stoppedAtSummary = false;
+      headerHasNoRateOnlyTotal =
+        /\b(?:amount|amt|total|subtotal|sub[\s\-]*total|value|taxable)\b/i.test(line) &&
+        !/\b(?:rate|price|cost|basic\s*rate|basic\s*price|mrp)\b/i.test(line);
+      const unitTokMatch = line.match(
+        /\b(boxes|box|cartons|ctns|pieces|pcs|packets|pkts|bags|bottles)\b/i
+      );
+      headerUnitHint = unitTokMatch ? normalizeUnit(unitTokMatch[1]) : "";
       const delim = line.includes("|")
         ? "pipe"
         : line.includes("\t")
@@ -959,37 +1178,68 @@ function extractFromTextLines(rawText: string): InternalItem[] {
           activeHeaderMap &&
           activeHeaderMap.nameIdx !== -1 &&
           activeHeaderMap.qtyIdx !== -1 &&
-          activeHeaderMap.rateIdx !== -1 &&
-          cols.length >= Math.min(activeHeaderMap.totalCols, activeHeaderMap.rateIdx + 1)
+          (activeHeaderMap.rateIdx !== -1 ||
+            activeHeaderMap.taxableIdx !== -1 ||
+            activeHeaderMap.amountIdx !== -1)
         ) {
           const rowHasSerial = /^\d{1,4}[\.\)]?$/.test(cols[0]);
           const shift = rowHasSerial && !activeHeaderMap.hasSerialCol ? 1 : 0;
 
           const nameIdx = activeHeaderMap.nameIdx + shift;
           const qtyIdx = activeHeaderMap.qtyIdx + shift;
-          const rateIdx = activeHeaderMap.rateIdx + shift;
+          const rateIdx = activeHeaderMap.rateIdx !== -1 ? activeHeaderMap.rateIdx + shift : -1;
           const unitIdx = activeHeaderMap.unitIdx !== -1 ? activeHeaderMap.unitIdx + shift : -1;
           const hsnIdx = activeHeaderMap.hsnIdx !== -1 ? activeHeaderMap.hsnIdx + shift : -1;
-          const gstPctIdx = activeHeaderMap.gstPctIdx !== -1 ? activeHeaderMap.gstPctIdx + shift : -1;
-          const gstAmtIdx = activeHeaderMap.gstAmtIdx !== -1 ? activeHeaderMap.gstAmtIdx + shift : -1;
-          const taxableIdx = activeHeaderMap.taxableIdx !== -1 ? activeHeaderMap.taxableIdx + shift : -1;
-          const amountIdx = activeHeaderMap.amountIdx !== -1 ? activeHeaderMap.amountIdx + shift : -1;
+          const taxableIdx =
+            activeHeaderMap.taxableIdx !== -1 ? activeHeaderMap.taxableIdx + shift : -1;
+          const amountIdx =
+            activeHeaderMap.amountIdx !== -1 ? activeHeaderMap.amountIdx + shift : -1;
 
-          if (nameIdx < cols.length && qtyIdx < cols.length && rateIdx < cols.length) {
+          const hasValueCol =
+            (rateIdx !== -1 && rateIdx < cols.length) ||
+            (taxableIdx !== -1 && taxableIdx < cols.length) ||
+            (amountIdx !== -1 && amountIdx < cols.length);
+
+          if (nameIdx < cols.length && qtyIdx < cols.length && hasValueCol) {
             const rawQty = cols[qtyIdx];
-            const rawRate = cols[rateIdx];
+            const rawRate = rateIdx !== -1 && rateIdx < cols.length ? cols[rateIdx] : "";
             const qParsed = parseQtyAndInlineUnit(rawQty);
-            const dis = disambiguateQtyAndRate(qParsed.qty || rawQty, rawRate, rawQty, rawRate, true);
+            const resolvedQty = qParsed.qty || parseNumeric(rawQty);
+            const dis =
+              rawRate !== ""
+                ? disambiguateQtyAndRate(resolvedQty, rawRate, rawQty, rawRate, true)
+                : { qty: resolvedQty, rate: 0 };
+
+            const pctCells = activeHeaderMap.gstPctIdxs
+              .map((idx) => cols[idx + shift])
+              .filter(Boolean);
+            const amtCells = activeHeaderMap.gstAmtIdxs
+              .map((idx) => cols[idx + shift])
+              .filter(Boolean);
+
             const item = finalizeItemFromFields({
               rawName: cols[nameIdx],
               qty: dis.qty,
               rate: dis.rate,
-              unitStr: (unitIdx !== -1 && cols[unitIdx]) || qParsed.unit,
-              hsnCode: hsnIdx !== -1 && /^\d{4,8}$/.test(cols[hsnIdx] || "") ? cols[hsnIdx] : undefined,
-              lineGstPct: gstPctIdx !== -1 && cols[gstPctIdx] ? parseNumeric(cols[gstPctIdx]) : 0,
-              lineGstAmt: gstAmtIdx !== -1 && cols[gstAmtIdx] ? parseNumeric(cols[gstAmtIdx]) : 0,
-              lineTaxable: taxableIdx !== -1 && cols[taxableIdx] ? parseNumeric(cols[taxableIdx]) : 0,
-              lineAmount: amountIdx !== -1 && cols[amountIdx] ? parseNumeric(cols[amountIdx]) : 0,
+              unitStr:
+                (unitIdx !== -1 && unitIdx < cols.length && cols[unitIdx]) ||
+                qParsed.unit ||
+                activeHeaderMap.headerFallbackUnit ||
+                headerUnitHint,
+              hsnCode:
+                hsnIdx !== -1 && hsnIdx < cols.length && /^\d{4,8}$/.test(cols[hsnIdx] || "")
+                  ? cols[hsnIdx]
+                  : undefined,
+              lineGstPct: extractGstPctSum(pctCells),
+              lineGstAmt: sumMoneyValues(amtCells),
+              lineTaxable:
+                taxableIdx !== -1 && taxableIdx < cols.length && cols[taxableIdx]
+                  ? parseNumeric(cols[taxableIdx])
+                  : 0,
+              lineAmount:
+                amountIdx !== -1 && amountIdx < cols.length && cols[amountIdx]
+                  ? parseNumeric(cols[amountIdx])
+                  : 0,
             });
             if (pushUnique(item)) continue;
           }
@@ -1000,7 +1250,7 @@ function extractFromTextLines(rawText: string): InternalItem[] {
         if (startIdx < cols.length && /[a-zA-Z]/.test(cols[startIdx])) {
           const rest = cols.slice(startIdx + 1);
           let hsn: string | undefined;
-          let unit = "Units";
+          let unit = headerUnitHint || "Units";
           let gstPct = 0;
           const candidateNums: Array<{ num: number; raw: string }> = [];
 
@@ -1012,7 +1262,7 @@ function extractFromTextLines(rawText: string): InternalItem[] {
             }
             if (/%/.test(colText)) {
               const p = parseNumeric(colText);
-              if (p > 0 && p <= 28 && gstPct === 0) gstPct = p;
+              if (p > 0 && isStandardIndianGstSlab(p) && gstPct === 0) gstPct = p;
               continue;
             }
             const qInline = parseQtyAndInlineUnit(colText);
@@ -1033,17 +1283,25 @@ function extractFromTextLines(rawText: string): InternalItem[] {
             let qty = 0;
             let rate = 0;
             let lineAmount = 0;
+            let twoNumAmbiguous = false;
 
             if (candidateNums.length === 2) {
-              const res = disambiguateQtyAndRate(
-                candidateNums[0].num,
-                candidateNums[1].num,
-                candidateNums[0].raw,
-                candidateNums[1].raw,
-                false
-              );
-              qty = res.qty;
-              rate = res.rate;
+              if (headerHasNoRateOnlyTotal || activeHeaderMap?.hasNoRateOnlyTotal) {
+                qty = candidateNums[0].num;
+                rate = 0;
+                lineAmount = candidateNums[1].num;
+              } else {
+                const res = disambiguateQtyAndRate(
+                  candidateNums[0].num,
+                  candidateNums[1].num,
+                  candidateNums[0].raw,
+                  candidateNums[1].raw,
+                  false
+                );
+                qty = res.qty;
+                rate = res.rate;
+                twoNumAmbiguous = true;
+              }
             } else {
               let found = false;
               for (let tIdx = candidateNums.length - 1; tIdx >= 0; tIdx--) {
@@ -1098,6 +1356,7 @@ function extractFromTextLines(rawText: string): InternalItem[] {
                   hsnCode: hsn,
                   lineGstPct: gstPct,
                   lineAmount,
+                  twoNumTotalAmbiguous: twoNumAmbiguous,
                 })
               )
             ) {
@@ -1237,14 +1496,14 @@ function extractFromTextLines(rawText: string): InternalItem[] {
         }
 
         const candidateNums: Array<{ num: number; raw: string }> = [];
-        let unitTok = "Units";
+        let unitTok = headerUnitHint || "Units";
         let gstPct = 0;
 
         for (let k = 0; k < tailTokens.length; k++) {
           const tok = tailTokens[k];
           if (/%$/.test(tok)) {
             const p = parseNumeric(tok);
-            if (p > 0 && p <= 28 && gstPct === 0) gstPct = p;
+            if (p > 0 && isStandardIndianGstSlab(p) && gstPct === 0) gstPct = p;
             continue;
           }
           if (/^[a-zA-Z]+$/.test(tok)) {
@@ -1272,17 +1531,25 @@ function extractFromTextLines(rawText: string): InternalItem[] {
           let qty = 0;
           let rate = 0;
           let lineAmount = 0;
+          let twoNumAmbiguous = false;
 
           if (candidateNums.length === 2) {
-            const res = disambiguateQtyAndRate(
-              candidateNums[0].num,
-              candidateNums[1].num,
-              candidateNums[0].raw,
-              candidateNums[1].raw,
-              false
-            );
-            qty = res.qty;
-            rate = res.rate;
+            if (headerHasNoRateOnlyTotal) {
+              qty = candidateNums[0].num;
+              rate = 0;
+              lineAmount = candidateNums[1].num;
+            } else {
+              const res = disambiguateQtyAndRate(
+                candidateNums[0].num,
+                candidateNums[1].num,
+                candidateNums[0].raw,
+                candidateNums[1].raw,
+                false
+              );
+              qty = res.qty;
+              rate = res.rate;
+              twoNumAmbiguous = true;
+            }
           } else {
             let found = false;
             for (let tIdx = candidateNums.length - 1; tIdx >= 2; tIdx--) {
@@ -1337,6 +1604,7 @@ function extractFromTextLines(rawText: string): InternalItem[] {
                 hsnCode: extractedHsn,
                 lineGstPct: gstPct,
                 lineAmount,
+                twoNumTotalAmbiguous: twoNumAmbiguous,
               })
             )
           ) {
@@ -1422,12 +1690,97 @@ export function parseInvoiceDocument(
 
   const summary = extractInvoiceFinancialSummary(rawText, pdfRows);
 
+  // If 2-number headerless lines parsed (Qty + Sub Total) instead of (Qty + Rate), recover per-box/piece rate cleanly via bill summary
+  if (
+    internalItems.some((it) => it.twoNumTotalAmbiguous) &&
+    (summary.subtotal > 0 || summary.grandTotal > 0)
+  ) {
+    const rawSum = internalItems.reduce(
+      (sum, it) => sum + (it.lineSubtotal ?? it.quantity * it.baseCostPrice),
+      0
+    );
+    const dividedSum = internalItems.reduce(
+      (sum, it) =>
+        sum +
+        (it.twoNumTotalAmbiguous && it.quantity > 0
+          ? it.baseCostPrice
+          : it.lineSubtotal ?? it.quantity * it.baseCostPrice),
+      0
+    );
+    const targetRef = summary.subtotal > 0 ? summary.subtotal : summary.grandTotal;
+    const rawClose =
+      Math.abs(rawSum - targetRef) <= Math.max(5, targetRef * 0.05) ||
+      (summary.grandTotal > 0 &&
+        Math.abs(rawSum - summary.grandTotal) <= Math.max(5, summary.grandTotal * 0.05));
+    const divClose =
+      (summary.subtotal > 0 &&
+        Math.abs(dividedSum - summary.subtotal) <= Math.max(5, summary.subtotal * 0.05)) ||
+      (summary.grandTotal > 0 &&
+        Math.abs(dividedSum - summary.grandTotal) <= Math.max(5, summary.grandTotal * 0.05));
+
+    if (!rawClose && divClose) {
+      for (const it of internalItems) {
+        if (it.twoNumTotalAmbiguous && it.quantity > 0) {
+          const itemSum = it.baseCostPrice;
+          it.lineSubtotal = itemSum;
+          it.baseCostPrice = Math.round((itemSum / it.quantity) * 100) / 100;
+          if ((it.pendingLineGstPct || 0) === 0 && (it.lineTaxTotal || 0) === 0) {
+            it.costPrice = it.baseCostPrice;
+          }
+        }
+      }
+    }
+  }
+
   // Allocate GST cleanly without double counting
   const totalItemsBaseAmount = internalItems.reduce(
-    (sum, it) => sum + it.quantity * it.baseCostPrice,
+    (sum, it) => sum + (it.lineSubtotal ?? it.quantity * it.baseCostPrice),
     0
   );
-  const hasLineLevelTaxes = internalItems.some((it) => (it.lineTaxTotal || 0) > 0);
+  let hasLineLevelTaxes = internalItems.some((it) => (it.lineTaxTotal || 0) > 0);
+
+  // Anti-double-count check: if item row rates/totals ALREADY sum up to Grand Total (incl. GST)
+  const itemsAlreadyIncludeTax =
+    !hasLineLevelTaxes &&
+    summary.grandTotal > 0 &&
+    summary.totalTax > 0 &&
+    totalItemsBaseAmount > 0 &&
+    Math.abs(totalItemsBaseAmount - summary.grandTotal) <= Math.max(5, summary.grandTotal * 0.02) &&
+    summary.grandTotal > summary.subtotal + 1;
+
+  // Apply deferred line GST% when row totals were pre-tax and summary didn't already get counted
+  if (
+    !itemsAlreadyIncludeTax &&
+    internalItems.some((it) => (it.pendingLineGstPct || 0) > 0)
+  ) {
+    const expectedPendingTax = internalItems.reduce((s, it) => {
+      if ((it.lineTaxTotal || 0) > 0) return s + (it.lineTaxTotal || 0);
+      if ((it.pendingLineGstPct || 0) > 0) {
+        const sub = it.lineSubtotal ?? it.quantity * it.baseCostPrice;
+        return s + (sub * (it.pendingLineGstPct || 0)) / 100;
+      }
+      return s;
+    }, 0);
+
+    const hasExplicitTaxableCol = internalItems.some((it) => (it.lineTaxable || 0) > 0);
+    const matchesSummaryTax =
+      summary.totalTax > 0 &&
+      Math.abs(expectedPendingTax - summary.totalTax) <= Math.max(5, summary.totalTax * 0.1);
+
+    if ((summary.totalTax === 0 || matchesSummaryTax || hasExplicitTaxableCol) && expectedPendingTax > 0) {
+      for (const it of internalItems) {
+        if ((it.lineTaxTotal || 0) === 0 && (it.pendingLineGstPct || 0) > 0) {
+          const sub = it.lineSubtotal ?? it.quantity * it.baseCostPrice;
+          const taxTot = Math.round(sub * ((it.pendingLineGstPct || 0) / 100) * 100) / 100;
+          it.lineTaxTotal = taxTot;
+          it.taxAmount = Math.round((taxTot / it.quantity) * 100) / 100;
+          it.costPrice = Math.round(((sub + taxTot) / it.quantity) * 100) / 100;
+          it.taxRate = it.pendingLineGstPct;
+        }
+      }
+      hasLineLevelTaxes = internalItems.some((it) => (it.lineTaxTotal || 0) > 0);
+    }
+  }
 
   let effectiveTaxToAllocate = 0;
   if (!hasLineLevelTaxes) {
@@ -1448,15 +1801,6 @@ export function parseInvoiceDocument(
         Math.round((summary.grandTotal - totalItemsBaseAmount) * 100) / 100;
     }
   }
-
-  // Anti-double-count check: if item row rates ALREADY sum up to Grand Total (incl. GST)
-  const itemsAlreadyIncludeTax =
-    !hasLineLevelTaxes &&
-    summary.grandTotal > 0 &&
-    summary.totalTax > 0 &&
-    totalItemsBaseAmount > 0 &&
-    Math.abs(totalItemsBaseAmount - summary.grandTotal) <= Math.max(5, summary.grandTotal * 0.02) &&
-    summary.grandTotal > summary.subtotal + 1;
 
   let isAmbiguous = false;
   let ambiguityReason = "";
@@ -1484,26 +1828,32 @@ export function parseInvoiceDocument(
     let costPrice = it.costPrice;
     let taxAmount = it.taxAmount || 0;
     let taxRate = it.taxRate || 0;
+    const itemBaseExact = it.lineSubtotal ?? it.quantity * it.baseCostPrice;
 
-    if (hasLineLevelTaxes) {
+    if (hasLineLevelTaxes && (it.lineTaxTotal || 0) > 0) {
       // Keep exact line-level GST inclusive cost calculated in finalizeItemFromFields
+      costPrice = it.costPrice;
+    } else if (hasLineLevelTaxes) {
+      // Zero-tax item in a mixed-rate invoice
       costPrice = it.costPrice;
     } else if (itemsAlreadyIncludeTax && summary.subtotal > 0) {
       const ratio = summary.totalTax / summary.subtotal;
-      const preTax = Math.round((it.baseCostPrice / (1 + ratio)) * 100) / 100;
-      costPrice = it.baseCostPrice;
+      const exactInclUnit = itemBaseExact / it.quantity;
+      const preTax = Math.round((exactInclUnit / (1 + ratio)) * 100) / 100;
+      costPrice = Math.round(exactInclUnit * 100) / 100;
       baseCostPrice = preTax;
       taxAmount = Math.round((costPrice - preTax) * 100) / 100;
       taxRate = Math.round(ratio * 1000) / 10;
     } else if (effectiveTaxToAllocate > 0 && totalItemsBaseAmount > 0) {
-      const itemBaseTotal = it.quantity * it.baseCostPrice;
-      const allocatedTax = (itemBaseTotal / totalItemsBaseAmount) * effectiveTaxToAllocate;
-      const taxPerUnit = Math.round((allocatedTax / it.quantity) * 100) / 100;
-      const inclusiveCost = Math.round((it.baseCostPrice + taxPerUnit) * 100) / 100;
+      const allocatedTax = (itemBaseExact / totalItemsBaseAmount) * effectiveTaxToAllocate;
+      const inclusiveCost =
+        Math.round(((itemBaseExact + allocatedTax) / it.quantity) * 100) / 100;
       costPrice = inclusiveCost;
-      taxAmount = taxPerUnit;
+      taxAmount = Math.max(0, Math.round((inclusiveCost - baseCostPrice) * 100) / 100);
       taxRate =
-        it.baseCostPrice > 0 ? Math.round((taxPerUnit / it.baseCostPrice) * 1000) / 10 : 0;
+        itemBaseExact > 0
+          ? Math.round((allocatedTax / itemBaseExact) * 100 * 10) / 10
+          : 0;
     }
 
     const out: ExtractedInvoiceItem = {
